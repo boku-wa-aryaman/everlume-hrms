@@ -1,0 +1,162 @@
+.page-head h1,
+.page-head p,
+.card h2,
+.note {
+  margin: 0;
+}
+
+.page-head {
+  margin-bottom: 16px;
+}
+
+.approve-link {
+  margin: -8px 0 16px;
+}
+
+.page-head p,
+.note,
+.empty {
+  color: var(--muted);
+}
+
+.leave-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.leave-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.leave-tabs button.active {
+  color: var(--navy);
+  border-bottom-color: var(--teal);
+  font-weight: 600;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.balance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.balance-card,
+.floating-card,
+.draft-list {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.balance-card span,
+.balance-card small,
+.floating-card span,
+.draft-row span {
+  color: var(--muted);
+}
+
+.balance-card strong,
+.floating-card strong {
+  font-size: 22px;
+}
+
+.floating-card,
+.draft-list,
+.draft-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.draft-row {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.table-wrap {
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  background: var(--table-head);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.status.pending {
+  color: #b54708;
+}
+
+.status.approved {
+  color: var(--ok);
+}
+
+@media (max-width: 800px) {
+  .split,
+  .balance-grid {
+    grid-template-columns: 1fr;
+  }
+}

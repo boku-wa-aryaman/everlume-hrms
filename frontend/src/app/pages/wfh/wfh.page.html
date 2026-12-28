@@ -1,0 +1,63 @@
+<header class="page-head">
+  <h1>Attendance</h1>
+  <p><a [routerLink]="back">Attendance</a> › Work From Home</p>
+</header>
+@if (auth.canApprove()) {
+  <p><a class="btn btn-primary" routerLink="/approvals" [queryParams]="{ kind: 'wfh' }">Approve requests</a></p>
+}
+
+<form class="card" (ngSubmit)="submit()">
+  <h2>Work From Home</h2>
+  <p class="note">Choose one date, or a start and end date for more than one day.</p>
+  @if (error()) {
+    <p class="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <div class="split">
+    <div class="field">
+      <label for="startDate">Start date</label>
+      <input id="startDate" name="startDate" type="date" [(ngModel)]="startDate" required />
+    </div>
+    <div class="field">
+      <label for="endDate">End date</label>
+      <input id="endDate" name="endDate" type="date" [(ngModel)]="endDate" required />
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="field">
+      <label for="loginTime">Login time</label>
+      <input id="loginTime" name="loginTime" type="time" [(ngModel)]="loginTime" required />
+    </div>
+    <div class="field">
+      <label for="logoutTime">Logout time</label>
+      <input id="logoutTime" name="logoutTime" type="time" [(ngModel)]="logoutTime" required />
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="field">
+      <label for="breakMinutes">Break duration (minutes)</label>
+      <input id="breakMinutes" name="breakMinutes" type="number" min="0" [(ngModel)]="breakMinutes" />
+    </div>
+    <div class="field">
+      <label for="plannedHours">Planned hours</label>
+      <input id="plannedHours" name="plannedHours" [value]="plannedHours()" readonly />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="description">Description / reason</label>
+    <textarea id="description" name="description" rows="3" [(ngModel)]="description" placeholder="Enter description here..."></textarea>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary" [disabled]="loading()">
+      {{ loading() ? 'Sending…' : 'Send Request' }}
+    </button>
+  </div>
+</form>

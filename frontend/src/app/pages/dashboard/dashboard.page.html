@@ -1,0 +1,140 @@
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+@if (employee(); as person) {
+  <section class="profile-banner">
+    <button type="button" class="avatar" (click)="pickPhoto(photoInput)" aria-label="Add or change profile photo">
+      @if (photos.src(); as photo) {
+        <img [src]="photo" alt="" />
+      } @else {
+        {{ person.initials }}
+      }
+      <span class="camera" aria-hidden="true">📷</span>
+    </button>
+    <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhoto($event)" />
+    <div>
+      <h1>{{ person.fullName }} / {{ person.employeeCode }}</h1>
+      <p>{{ locationLine(person) }}</p>
+      <p>{{ person.officialEmail }} · Joined {{ person.joiningDateLabel }} · Reports to {{ person.reportingManager || '—' }}</p>
+    </div>
+    <div class="banner-actions">
+      <a class="btn btn-primary" routerLink="/dashboard/request-update">Request update</a>
+      <a class="btn btn-ghost" routerLink="/leave">Apply Leave</a>
+    </div>
+  </section>
+
+  <section class="info-grid">
+    <article class="card">
+      <header>
+        <h2>Personal information</h2>
+        <a routerLink="/dashboard/request-update" [queryParams]="{ field: 'full_name' }">Edit</a>
+      </header>
+      <dl>
+        <div><dt>Full name</dt><dd>{{ person.fullName }}</dd></div>
+        <div><dt>Father's name</dt><dd>{{ person.fatherName || '—' }}</dd></div>
+        <div><dt>Residential address</dt><dd>{{ person.residentialAddress || '—' }}</dd></div>
+        <div><dt>Official email</dt><dd>{{ person.officialEmail || '—' }}</dd></div>
+        <div><dt>Contact number</dt><dd>{{ person.contactNumber || '—' }}</dd></div>
+        <div><dt>Emergency contact</dt><dd>{{ person.emergencyContact || '—' }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <h2>Employment information</h2>
+      <dl>
+        <div><dt>Employee ID / level</dt><dd>{{ person.employeeIdLevelLabel }}</dd></div>
+        <div><dt>Grade</dt><dd>{{ person.employeeGrade || '—' }}</dd></div>
+        <div><dt>Designation</dt><dd>{{ person.designation }}</dd></div>
+        <div><dt>Department</dt><dd>{{ person.department }}</dd></div>
+        <div><dt>Joining date / status</dt><dd>{{ person.joiningStatusLabel }}</dd></div>
+        <div><dt>Work location / mode</dt><dd>{{ workLine(person) }}</dd></div>
+      </dl>
+      <div class="structure">
+        <p>Reporting structure</p>
+        @for (manager of person.reportingManagers; track manager) {
+          <div>
+            <span class="mini">{{ manager.slice(0, 2).toUpperCase() }}</span>
+            <span>
+              <strong>{{ manager }}</strong>
+              <small>Reporting manager</small>
+            </span>
+          </div>
+        } @empty {
+          <div>
+            <span class="mini">—</span>
+            <span>
+              <strong>—</strong>
+              <small>Reporting manager</small>
+            </span>
+          </div>
+        }
+        <div>
+          <span class="mini accent">{{ person.initials }}</span>
+          <span>
+            <strong>{{ person.fullName }}</strong>
+            <small>{{ person.designation }}</small>
+          </span>
+        </div>
+        @for (report of person.directReports ?? []; track report.id) {
+          <div class="report">
+            <span class="mini">{{ report.initials }}</span>
+            <span>
+              <strong>{{ report.fullName }}</strong>
+              <small>{{ report.designation }} · Reports to you</small>
+            </span>
+          </div>
+        }
+      </div>
+    </article>
+
+    <article class="card activity">
+      <h2>Live Activity &amp; Overview</h2>
+      <div class="activity-grid">
+        <section>
+          <p class="label">Attendance Today</p>
+          @if (day(); as todayDay) {
+            <strong class="clock">{{ punchLabel(todayDay) }}</strong>
+            @if (todayDay.hidePunches) {
+              <p class="note">Approved leave. Punch in and punch out are not available today.</p>
+            } @else {
+              <p class="note">In {{ todayDay.punchIn || '—' }} · Out {{ todayDay.punchOut || '—' }}</p>
+              @if (punchAction(todayDay); as action) {
+                <a class="punch-go" routerLink="/attendance" [queryParams]="{ punch: action.punch }">
+                  <span></span>
+                  {{ action.label }}
+                </a>
+              }
+            }
+          }
+        </section>
+        <section>
+          <p class="label">Leave Balance</p>
+          <strong class="clock">{{ leaveTotal() }} Days</strong>
+          <p class="note">Casual {{ balances()?.casual?.balance ?? '—' }} · Earned {{ balances()?.earned?.balance ?? '—' }}</p>
+          <p class="note">{{ leaveUsed() }} days taken · {{ leavePercent() }}% available</p>
+          <div class="ring" [style.--value]="leavePercent() + '%'"></div>
+        </section>
+        <section>
+          <p class="label">Upcoming Holidays</p>
+          @for (holiday of holidays(); track holiday.date) {
+            <p class="holiday"><span>{{ holiday.date | date: 'd MMM' }}</span>{{ holiday.name }}</p>
+          } @empty {
+            <p class="note">No upcoming holidays.</p>
+          }
+        </section>
+        <section>
+          <p class="label">Weekly Progress</p>
+          <div class="bars">
+            @for (item of week(); track item.label) {
+              <div>
+                <span class="bar" [style.height]="barHeight(item.hours)" [title]="item.hours + ' hours'"></span>
+                <small>{{ item.label }}</small>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+    </article>
+  </section>
+}

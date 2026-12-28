@@ -1,0 +1,231 @@
+<header class="page-head">
+  <h1>Documents</h1>
+  @if (view() === 'list') {
+    <p>All Documents — issued records and your submitted files</p>
+  } @else if (view() === 'upload' || view() === 'sent') {
+    <p>Documents › Upload Document{{ view() === 'sent' ? ' › Request sent' : '' }}</p>
+  } @else {
+    <p>Documents › Company Policies</p>
+  }
+</header>
+
+@if (inHr) {
+  <app-hr-doc-tabs />
+}
+
+<div class="doc-tabs">
+  <a [routerLink]="base" [class.active]="view() === 'list'">All Documents</a>
+  <a [routerLink]="base + '/upload'" [class.active]="view() === 'upload' || view() === 'sent'">Upload Document</a>
+  <a [routerLink]="base + '/policies'" [class.active]="view() === 'policies'">Company Policies</a>
+</div>
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+@if (view() === 'list') {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Document</th>
+          <th>Category</th>
+          <th>Description / reason</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of documents(); track item.id) {
+          <tr [class.selected]="selected()?.id === item.id" (click)="selectDocument(item)">
+            <td>{{ item.documentName }}</td>
+            <td>{{ item.categoryLabel }}</td>
+            <td>{{ item.description || '—' }}</td>
+            <td>{{ item.status }}</td>
+            <td>
+              <button type="button" class="action-link" (click)="onAction(item, $event)">
+                {{ item.actionLabel }}
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">{{ loading() ? 'Loading documents…' : 'No documents yet.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (selected(); as item) {
+    <section class="selected-bar">
+      <div>
+        <strong>Selected document — {{ item.documentName }}</strong>
+        <p>Employee description: {{ item.description || '—' }}</p>
+        @if (item.hrComment) {
+          <p>HR comment: {{ item.hrComment }}</p>
+        }
+      </div>
+      @if (needsUpload(item.status)) {
+        <button type="button" class="btn btn-primary" (click)="startResubmit(item)">Resubmit</button>
+      } @else if (item.status === 'Pending verification') {
+        <button type="button" class="btn btn-primary" (click)="openStatus(item)">View status</button>
+      } @else {
+        <button type="button" class="btn btn-ghost" (click)="openFile(item)">View</button>
+        <button type="button" class="btn btn-primary" (click)="downloadFile(item)">Download</button>
+      }
+    </section>
+  }
+}
+
+@if (view() === 'upload') {
+  <form class="card" (ngSubmit)="submit()">
+    <h2>Upload Document</h2>
+    @if (resubmitDocumentId) {
+      <p class="note">Resubmitting creates a new version. The earlier file stays on record.</p>
+    }
+    <div class="split">
+      <div class="field">
+        <label for="categoryKey">Document category *</label>
+        <select id="categoryKey" name="categoryKey" [(ngModel)]="categoryKey" required>
+          <option value="">Select category</option>
+          @for (category of categories(); track category.key) {
+            <option [value]="category.key">{{ category.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="documentName">Document name *</label>
+        <input id="documentName" name="documentName" [(ngModel)]="documentName" required />
+      </div>
+    </div>
+    <div class="field">
+      <label for="description">Description / reason *</label>
+      <textarea id="description" name="description" rows="3" [(ngModel)]="description"></textarea>
+    </div>
+    <div class="field">
+      <label for="documentFile">Select file *</label>
+      <div class="file-row">
+        <label class="btn btn-ghost file-btn" for="documentFile">Choose PDF</label>
+        <input id="documentFile" name="documentFile" type="file" accept="application/pdf,.pdf" (change)="onFileSelected($event)" />
+        <span>{{ fileLabel() }}</span>
+      </div>
+    </div>
+    <p class="note">Send creates an HR document verification request. Track it in All Documents.</p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" (click)="cancelUpload()">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Sending…' : 'Send' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (view() === 'sent') {
+  @if (submitted(); as item) {
+    <section class="card confirmation">
+      <p class="success-banner">Document request sent to HR</p>
+      <dl>
+        <div><dt>Request reference</dt><dd>{{ item.referenceCode }}</dd></div>
+        <div><dt>Document</dt><dd>{{ item.documentName }}</dd></div>
+        <div><dt>Description / reason</dt><dd>{{ item.description }}</dd></div>
+        <div><dt>Status</dt><dd>Pending HR verification</dd></div>
+        <div><dt>Next step</dt><dd>{{ nextStep() }}</dd></div>
+      </dl>
+      <div class="form-actions">
+        <a class="btn btn-primary" [routerLink]="base">Back to All Documents</a>
+        <button type="button" class="btn btn-ghost" (click)="uploadAnother()">Upload another document</button>
+      </div>
+    </section>
+  }
+}
+
+@if (view() === 'policies') {
+  @if (otherPolicies().length) {
+    <section class="card">
+      <h3>Policies for you</h3>
+      @for (policy of otherPolicies(); track policy.id) {
+        <p>
+          {{ policy.title }} · version {{ policy.version }}
+          <button type="button" class="action-link" (click)="openPolicy(policy)">View</button>
+        </p>
+      }
+    </section>
+  }
+  @if (handbook(); as book) {
+    <section class="handbook-head card">
+      <div>
+        <h2>{{ book.title }}</h2>
+        <p class="note">{{ book.versionLabel }} · Effective {{ book.effectiveDateLabel }} · Published</p>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="openHandbook()">Open handbook</button>
+        <button type="button" class="btn btn-primary" (click)="downloadHandbook()">Download PDF</button>
+      </div>
+    </section>
+    <section class="handbook-grid">
+      <div class="card">
+        <h3>Handbook contents</h3>
+        @for (chapter of book.chapters; track chapter.id) {
+          <button
+            type="button"
+            class="chapter-link"
+            [class.active]="selectedChapter()?.id === chapter.id"
+            (click)="selectChapter(chapter)"
+          >
+            {{ chapter.title }}
+          </button>
+        }
+      </div>
+      <div class="card">
+        @if (selectedChapter(); as chapter) {
+          <h3>{{ chapter.title }}</h3>
+          <p class="note">Selected handbook chapter</p>
+          <ul>
+            @for (line of chapterLines(chapter); track line) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+          <p class="note">Read the published handbook for the actual policy terms.</p>
+        }
+      </div>
+    </section>
+    @if (handbookUrl(); as url) {
+      <section class="card handbook-viewer">
+        <div class="form-actions">
+          <h3>Handbook viewer</h3>
+          <button type="button" class="btn btn-ghost" (click)="closeHandbook()">Close handbook</button>
+        </div>
+        <iframe [src]="url" title="Everlume Employee Policy Handbook"></iframe>
+      </section>
+    }
+  }
+}
+
+@if (statusDocument(); as item) {
+  <div class="modal-backdrop" (click)="closeStatus()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <h2>{{ item.documentName }}</h2>
+      <p>Request reference: {{ item.referenceCode || '—' }}</p>
+      <p>Status: {{ item.status }}</p>
+      <p>Employee description: {{ item.description || '—' }}</p>
+      <p>HR comment: {{ item.hrComment || 'No HR comment yet.' }}</p>
+      <p>Current version: {{ item.currentVersion }}</p>
+      @if (item.versions?.length) {
+        <div class="version-list">
+          <strong>File versions</strong>
+          @for (version of item.versions; track version.versionNumber) {
+            <p>Version {{ version.versionNumber }} · {{ version.originalFilename }}</p>
+          }
+        </div>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="openFile(item)">View file</button>
+        @if (needsUpload(item.status)) {
+          <button type="button" class="btn btn-primary" (click)="startResubmit(item)">Resubmit</button>
+        }
+        <button type="button" class="btn btn-ghost" (click)="closeStatus()">Close</button>
+      </div>
+    </section>
+  </div>
+}

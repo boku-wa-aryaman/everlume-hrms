@@ -1,0 +1,240 @@
+.page-head h1,
+.page-head p,
+.calendar-toolbar h2,
+.modal h2 {
+  margin: 0;
+}
+
+.page-head {
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.page-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-head p,
+.note {
+  color: var(--muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.legend-item {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.calendar-card,
+.modal {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.calendar-card {
+  padding: 18px;
+}
+
+.calendar-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.calendar-toolbar h2 {
+  min-width: 180px;
+  text-align: center;
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.weekdays {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.day {
+  min-height: 78px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.day.blank {
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.day small {
+  display: block;
+  color: var(--muted);
+}
+
+.day.today {
+  outline: 2px solid var(--teal);
+}
+
+.day.selected {
+  border-color: var(--navy);
+}
+
+.day.present,
+.day.leave,
+.day.wfh,
+.day.missing-punch,
+.day.absent,
+.day.weekly-off,
+.day.scheduled,
+.day.holiday {
+  color: #1c2430;
+}
+
+.present,
+.legend-item.present { background: #dcfce7; }
+.leave,
+.legend-item.leave { background: #ede9fe; }
+.wfh,
+.legend-item.wfh { background: #dbeafe; }
+.missing-punch,
+.legend-item.missing-punch { background: #ffedd5; }
+.absent,
+.legend-item.absent { background: #fee2e2; }
+.weekly-off,
+.legend-item.weekly-off { background: #e5e7eb; }
+.scheduled,
+.legend-item.scheduled { background: #f8fafc; }
+.holiday,
+.legend-item.holiday { background: #fce7f3; }
+
+.day.needs-punch,
+.legend-item.needs-punch {
+  border: 2px dashed #dc2626;
+}
+
+.legend-item.needs-punch {
+  background: var(--card);
+}
+
+// Listed after the status colours so it replaces them.
+.day.locked,
+.legend-item.locked {
+  background: repeating-linear-gradient(135deg, #cbd5e1 0 6px, #d8dfe8 6px 12px);
+}
+
+.day.locked {
+  border-color: #94a3b8;
+
+  small {
+    color: #475569;
+  }
+}
+
+.tag {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 39, 68, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+.modal {
+  width: min(520px, 100%);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shift {
+  margin: 0;
+  color: var(--muted);
+}
+
+.punch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-save {
+  background: #ea580c;
+  color: #fff;
+  margin-left: auto;
+}
+
+.modal header,
+.modal-actions,
+.request-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.modal dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal dt {
+  color: var(--muted);
+}
+
+.modal dd {
+  margin: 0;
+}
+
+.close {
+  align-self: flex-end;
+}
+
+@media (max-width: 800px) {
+  .page-head,
+  .punch-grid {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+}

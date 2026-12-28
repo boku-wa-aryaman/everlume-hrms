@@ -1,0 +1,133 @@
+<header class="page-head">
+  <div>
+    <h1>Attendance</h1>
+    <p>Raise WFH or an attendance correction, or click a date in this week or last week to edit punches.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-ghost" (click)="openRequest('/attendance/work-from-home')">Work From Home</button>
+    <button type="button" class="btn btn-ghost" (click)="openRequest('/attendance/correction')">Attendance Correction</button>
+    <button type="button" class="btn btn-ghost" (click)="openRequest('/attendance/queries')">HR queries</button>
+  </div>
+</header>
+
+<div class="legend">
+  @for (item of legends; track item) {
+    <span class="legend-item {{ statusClass(item) }}">{{ item }}</span>
+  }
+  <span class="legend-item needs-punch">Needs punches · editable</span>
+  <span class="legend-item locked">Past · cannot be edited</span>
+</div>
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+<section class="calendar-layout">
+  <div class="calendar-card">
+    <div class="calendar-toolbar">
+      <button type="button" class="btn btn-ghost" (click)="shiftMonth(-1)">‹</button>
+      <h2>{{ monthLabel() }}</h2>
+      <button type="button" class="btn btn-ghost" (click)="shiftMonth(1)">›</button>
+      <button type="button" class="btn btn-primary" (click)="goToday()">Today</button>
+    </div>
+
+    <div class="weekdays">
+      @for (day of weekdays; track day) {
+        <span>{{ day }}</span>
+      }
+    </div>
+
+    <div class="days">
+      @for (cell of cells(); track $index) {
+        @if (cell) {
+          <button
+            type="button"
+            class="day {{ statusClass(cell.status) }}"
+            [class.locked]="isLocked(cell)"
+            [class.needs-punch]="needsPunch(cell)"
+            [class.today]="cell.date === today()"
+            [class.selected]="selected()?.date === cell.date"
+            (click)="openDay(cell)"
+          >
+            <strong>{{ cell.day }}</strong>
+            @if (!cell.hidePunches) {
+              <small>In {{ cell.punchIn || '—' }}</small>
+              <small>Out {{ cell.punchOut || '—' }}</small>
+            }
+            @if (isLocked(cell)) {
+              <span class="tag">{{ cell.status }}</span>
+            } @else if (needsPunch(cell)) {
+              <span class="tag">Add punches</span>
+            }
+          </button>
+        } @else {
+          <span class="day blank"></span>
+        }
+      }
+    </div>
+    @if (loading()) {
+      <p class="note">Loading calendar…</p>
+    }
+  </div>
+</section>
+
+@if (selected(); as day) {
+  <div class="modal-backdrop" (click)="closeDay()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <h2>{{ dateLabel(day.date) }}</h2>
+        <span class="legend-item {{ statusClass(day.status) }}">{{ day.status }}</span>
+      </header>
+      <p class="note">
+        @if (day.hidePunches) {
+          This day is an approved full-day leave. Punches are not shown and cannot be added.
+        } @else if (day.canEditPunches) {
+          Mark punch in and punch out, or open a request for this date.
+        } @else {
+          Punches can be edited for this week and last week. Open a request for this date if needed.
+        }
+      </p>
+      <p class="shift">Shift {{ day.shiftStart }}–{{ day.shiftEnd }}</p>
+
+      @if (!day.hidePunches) {
+      <div class="punch-grid">
+        <div class="field">
+          <label for="punchInEdit">Punch in</label>
+          <input id="punchInEdit" name="punchInEdit" type="time" [(ngModel)]="punchInEdit" [disabled]="!day.canEditPunches" />
+        </div>
+        <div class="field">
+          <label for="punchOutEdit">Punch out</label>
+          <input id="punchOutEdit" name="punchOutEdit" type="time" [(ngModel)]="punchOutEdit" [disabled]="!day.canEditPunches" />
+        </div>
+        <div class="field">
+          <label for="workedHours">Worked hours</label>
+          <input id="workedHours" name="workedHours" [value]="workedHours()" readonly />
+        </div>
+      </div>
+      }
+
+      @if (day.holidayName) {
+        <p class="note">Holiday: {{ day.holidayName }}</p>
+      }
+      @if (day.leaveName) {
+        <p class="note">Leave: {{ day.leaveName }} · {{ day.leaveStatus }}</p>
+      }
+      @if (day.wfhStatus) {
+        <p class="note">Work from home: {{ day.wfhStatus }}</p>
+      }
+
+      <div class="modal-actions">
+        @if (!day.hidePunches) {
+          <button type="button" class="btn btn-save" [disabled]="!day.canEditPunches || saving()" (click)="savePunches()">
+            {{ saving() ? 'Saving…' : 'Save punches' }}
+          </button>
+        }
+      </div>
+      <div class="request-links">
+        <button type="button" class="btn btn-ghost" (click)="openRequest('/attendance/work-from-home')">Work From Home</button>
+        <button type="button" class="btn btn-ghost" (click)="openRequest('/attendance/correction')">Attendance Correction</button>
+      </div>
+      <button type="button" class="btn btn-ghost close" (click)="closeDay()">Close</button>
+    </section>
+  </div>
+}

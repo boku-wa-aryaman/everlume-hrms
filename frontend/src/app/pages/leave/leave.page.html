@@ -1,0 +1,195 @@
+<header class="page-head">
+  <h1>Leave</h1>
+  <p>Apply for leave and review your requests.</p>
+</header>
+@if (auth.canApprove()) {
+  <p class="approve-link"><a class="btn btn-primary" routerLink="/approvals">Approve requests</a></p>
+}
+
+@if (balances(); as balance) {
+  <section class="balance-grid">
+    <article class="balance-card">
+      <span>Casual Leave</span>
+      <strong>{{ balance.casual.balance }} days</strong>
+      <small>Increases by {{ balance.casual.monthlyIncrease }} every month. Unused casual leave is not carried forward.</small>
+    </article>
+    <article class="balance-card">
+      <span>Earned Leave</span>
+      <strong>{{ balance.earned.balance }} days</strong>
+      <small>
+        Increases by {{ balance.earned.monthlyIncrease }} every month.
+        {{ balance.earned.carriedForward }} days carried forward from last year.
+        At year end, remaining earned leave is carried forward as remaining × 1.25 / 1.5, up to 30 days.
+      </small>
+    </article>
+  </section>
+}
+
+<div class="leave-tabs" role="tablist">
+  <button
+    type="button"
+    role="tab"
+    [class.active]="activeTab() === 'apply'"
+    [attr.aria-selected]="activeTab() === 'apply'"
+    (click)="showTab('apply')"
+  >
+    Apply for leave
+  </button>
+  <button
+    type="button"
+    role="tab"
+    [class.active]="activeTab() === 'requests'"
+    [attr.aria-selected]="activeTab() === 'requests'"
+    (click)="showTab('requests')"
+  >
+    Leave requests
+  </button>
+</div>
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+@if (success() && activeTab() === 'requests') {
+  <p class="success">{{ success() }}</p>
+}
+
+@if (activeTab() === 'apply') {
+  <form class="card" (ngSubmit)="submit()">
+    <h2>Apply Leave</h2>
+    <p class="note">Add one or more requests, then send them together. Fixed holidays cannot be claimed as leave. Pending or approved Casual and Earned Leave reduce this year's balance.</p>
+
+    <div class="field">
+      <label for="leaveTypeKey">Type of leave</label>
+      <select id="leaveTypeKey" name="leaveTypeKey" [(ngModel)]="leaveTypeKey" (ngModelChange)="onLeaveTypeChange()">
+        @for (option of leaveTypes(); track option.key) {
+          <option [value]="option.key">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    @if (leaveTypeKey === 'floating') {
+      <div class="floating-card">
+        @if (floatingHoliday(); as holiday) {
+          <p class="note">Nearest floating holiday</p>
+          <strong>{{ holiday.name }}</strong>
+          <span>{{ holiday.date | date: 'd MMM y' }}</span>
+        } @else {
+          <p class="note">No unused floating holiday is coming up. You can still enter a floating holiday date.</p>
+        }
+      </div>
+      <div class="field">
+        <label for="floatingDate">Floating leave date</label>
+        <input id="floatingDate" name="floatingDate" type="date" [(ngModel)]="startDate" (ngModelChange)="onFloatingDateChange()" required />
+      </div>
+      @if (selectedFloatingHoliday(); as holiday) {
+        <p class="note">{{ holiday.name }} · {{ holiday.date | date: 'd MMM y' }}</p>
+      }
+    } @else {
+      <div class="split">
+        <div class="field">
+          <label for="startDate">Start date</label>
+          <input id="startDate" name="startDate" type="date" [(ngModel)]="startDate" (ngModelChange)="onDatesChange()" required />
+        </div>
+        <div class="field">
+          <label for="endDate">End date</label>
+          <input id="endDate" name="endDate" type="date" [(ngModel)]="endDate" (ngModelChange)="onDatesChange()" required />
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="field">
+          <label for="durationType">Duration</label>
+          @if (durationType === 'Multiple Days') {
+            <input id="durationType" name="durationType" value="Multiple Days" readonly />
+          } @else {
+            <select id="durationType" name="durationType" [ngModel]="durationType" (ngModelChange)="onDurationChange($event)">
+              <option value="Full Day">Full Day</option>
+              <option value="Half Day">Half Day</option>
+            </select>
+          }
+        </div>
+        <div class="field">
+          <label for="requestedUnits">Requested units</label>
+          <input id="requestedUnits" name="requestedUnits" [value]="requestedUnitsLabel()" readonly />
+        </div>
+      </div>
+
+      @if (durationType === 'Half Day') {
+        <div class="field">
+          <label for="halfDaySession">Half day session</label>
+          <select id="halfDaySession" name="halfDaySession" [(ngModel)]="halfDaySession">
+            <option value="">Select Morning or Afternoon</option>
+            <option value="Morning">Morning</option>
+            <option value="Afternoon">Afternoon</option>
+          </select>
+        </div>
+      }
+    }
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3" [(ngModel)]="description" placeholder="Enter description here..."></textarea>
+    </div>
+
+    @if (drafts().length) {
+      <div class="draft-list">
+        <h3>Requests to send</h3>
+        @for (item of drafts(); track $index) {
+          <div class="draft-row">
+            <div>
+              <strong>{{ item.leaveTypeLabel }}</strong>
+              <span>{{ item.startDate | date: 'd MMM y' }} – {{ item.endDate | date: 'd MMM y' }} · {{ item.unitsLabel }}</span>
+            </div>
+            <button type="button" class="btn btn-ghost" (click)="removeDraft($index)">Remove</button>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+      <button type="button" class="btn btn-ghost" (click)="addRequest()">Add Request</button>
+      <button type="submit" class="btn btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Sending…' : 'Send Request' }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Start date</th>
+          <th>End date</th>
+          <th>Duration</th>
+          <th>Type of leave</th>
+          <th>Description</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of leaves(); track item.id) {
+          <tr>
+            <td>{{ item.startDate | date: 'd MMM y' }}</td>
+            <td>{{ item.endDate | date: 'd MMM y' }}</td>
+            <td>{{ durationLabel(item) }}</td>
+            <td>{{ item.leaveTypeLabel }}</td>
+            <td>{{ item.description || '—' }}</td>
+            <td>
+              <span class="status" [class.pending]="item.status === 'Pending'" [class.approved]="item.status === 'Approved'">
+                {{ item.status }}
+              </span>
+              @if (item.reviewComment) {
+                <div class="note">{{ item.reviewComment }}</div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty">{{ loadingList() ? 'Loading leave requests…' : 'No leave requests yet.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

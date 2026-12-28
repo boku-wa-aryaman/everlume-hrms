@@ -1,0 +1,54 @@
+<header class="page-head">
+  <h1>Attendance</h1>
+  <p><a [routerLink]="back">Attendance</a> › Attendance Correction</p>
+</header>
+
+<form class="card" (ngSubmit)="submit()">
+  <h2>Attendance Correction</h2>
+  <p class="note">Original punches stay read-only. Requested times stay unchanged until approval.</p>
+  @if (error()) {
+    <p class="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <div class="field">
+    <label for="workDate">Date</label>
+    <input id="workDate" name="workDate" type="date" [(ngModel)]="workDate" (ngModelChange)="loadDay()" required />
+  </div>
+
+  <div class="split">
+    <div class="field">
+      <label for="originalIn">Original punch in</label>
+      <input id="originalIn" name="originalIn" [value]="originalIn()" readonly />
+    </div>
+    <div class="field">
+      <label for="originalOut">Original punch out</label>
+      <input id="originalOut" name="originalOut" [value]="originalOut()" readonly />
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="field">
+      <label for="requestedPunchIn">Requested punch in</label>
+      <input id="requestedPunchIn" name="requestedPunchIn" type="time" [(ngModel)]="requestedPunchIn" />
+    </div>
+    <div class="field">
+      <label for="requestedPunchOut">Requested punch out</label>
+      <input id="requestedPunchOut" name="requestedPunchOut" type="time" [(ngModel)]="requestedPunchOut" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="reason">Reason for correction</label>
+    <textarea id="reason" name="reason" rows="3" [(ngModel)]="reason" placeholder="Enter description here..."></textarea>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary" [disabled]="loading()">
+      {{ loading() ? 'Sending…' : 'Send Request' }}
+    </button>
+  </div>
+</form>

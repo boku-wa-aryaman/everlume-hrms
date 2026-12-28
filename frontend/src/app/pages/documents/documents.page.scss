@@ -1,0 +1,240 @@
+.page-head h1,
+.page-head p,
+.card h2,
+.card h3,
+.note {
+  margin: 0;
+}
+
+.page-head {
+  margin-bottom: 16px;
+}
+
+.page-head p,
+.note,
+.empty {
+  color: var(--muted);
+}
+
+.doc-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.doc-tabs a {
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--ghost);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.doc-tabs a.active {
+  background: var(--teal);
+  color: #fff;
+}
+
+.table-wrap,
+.card,
+.selected-bar,
+.modal {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.table-wrap {
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+td:last-child {
+  white-space: nowrap;
+}
+
+th {
+  background: var(--table-head);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr.selected {
+  background: #f4fbfb;
+}
+
+.action-link {
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 600;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+.selected-bar,
+.handbook-head,
+.card {
+  padding: 18px 20px;
+}
+
+.selected-bar,
+.handbook-head,
+.form-actions,
+.file-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.selected-bar {
+  margin-top: 16px;
+}
+
+.selected-bar p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.split,
+.handbook-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.file-row {
+  justify-content: flex-start;
+}
+
+.file-btn {
+  display: inline-flex;
+}
+
+.file-row input[type='file'] {
+  display: none;
+}
+
+.form-actions {
+  justify-content: flex-end;
+}
+
+.success-banner {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #ecfdf3;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.confirmation dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.confirmation dl div {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 12px;
+}
+
+.confirmation dt {
+  color: var(--muted);
+}
+
+.confirmation dd {
+  margin: 0;
+}
+
+.chapter-link {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 10px 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.chapter-link.active {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.handbook-grid ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.handbook-viewer {
+  margin-top: 16px;
+}
+
+.handbook-viewer iframe {
+  width: 100%;
+  min-height: 640px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 39, 68, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+.modal {
+  width: min(520px, 100%);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal h2,
+.modal p {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .split,
+  .handbook-grid,
+  .confirmation dl div,
+  .selected-bar,
+  .handbook-head {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+}

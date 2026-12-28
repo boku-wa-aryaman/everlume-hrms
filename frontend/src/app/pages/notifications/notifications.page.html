@@ -1,0 +1,85 @@
+<header class="page-head">
+  <h1>Notifications</h1>
+  <p>Track request references and review status. {{ unread() }} unread.</p>
+</header>
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+@if (selectedRequest(); as request) {
+  <section class="detail-card">
+    <p class="detail-kicker">{{ selectedRecord() || request.relatedRecord || 'Request' }}</p>
+    <h2>{{ request.title }}</h2>
+    <p class="detail-date">{{ request.createdAt | date: 'd MMM y, h:mm a' }}</p>
+    <p>Status: {{ request.status }}</p>
+    <p>{{ request.body }}</p>
+    @if (request.requestType === 'attendancequery') {
+      <a class="btn btn-primary" routerLink="/attendance/queries">Reply to HR</a>
+    }
+    <button type="button" class="btn btn-ghost" (click)="closeDetail()">Back to notifications</button>
+  </section>
+} @else {
+  <div class="toolbar">
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="allSelected()"
+        [disabled]="!notifications().length || busy()"
+        (change)="toggleAll()"
+      />
+      Select all
+    </label>
+    <button type="button" class="btn btn-primary" [disabled]="!selected().size || busy()" (click)="markSelected(true)">
+      Mark as read ({{ selected().size }})
+    </button>
+    <button type="button" class="btn btn-ghost" [disabled]="!selected().size || busy()" (click)="markSelected(false)">
+      Mark as unread
+    </button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Date</th>
+          <th>Notification</th>
+          <th>Related record</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of notifications(); track item.id) {
+          <tr [class.unread]="!item.read">
+            <td>
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Select ' + item.title"
+                [checked]="selected().has(item.id)"
+                [disabled]="busy()"
+                (change)="toggle(item.id)"
+              />
+            </td>
+            <td>{{ item.createdAt | date: 'd MMM y' }}</td>
+            <td>{{ item.title }}</td>
+            <td>{{ item.relatedRecord || '—' }}</td>
+            <td>
+              <button
+                type="button"
+                class="action-link"
+                [disabled]="item.relatedRequestId == null || loadingDetail()"
+                (click)="onOpenRequest(item)"
+              >
+                {{ loadingDetail() ? 'Opening…' : item.actionLabel }}
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">No notifications yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

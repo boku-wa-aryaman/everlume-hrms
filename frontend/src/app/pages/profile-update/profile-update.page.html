@@ -1,0 +1,72 @@
+<header class="page-head">
+  <h1>Dashboard</h1>
+  <p><a routerLink="/dashboard">Dashboard</a> › Request profile update</p>
+</header>
+
+<form class="card" (ngSubmit)="submit()">
+  <h2>Request profile update</h2>
+  <p class="note">The verified profile stays unchanged while HR reviews your request.</p>
+  @if (error()) {
+    <p class="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <div class="field">
+    <label for="fieldKey">Field to update</label>
+    <select id="fieldKey" name="fieldKey" [ngModel]="fieldKey()" (ngModelChange)="onFieldChange($event)">
+      @for (option of fieldOptions(); track option[0]) {
+        <option [value]="option[0]">{{ option[1] }}</option>
+      }
+    </select>
+  </div>
+
+  @if (editing(); as item) {
+    <p class="note">You are editing pending request <strong>{{ item.referenceCode }}</strong>. Only one request per field can be pending.</p>
+  }
+
+  <div class="split">
+    <div class="field">
+      <label for="currentValue">Current verified value (read-only)</label>
+      <input id="currentValue" name="currentValue" [value]="currentValue()" readonly />
+    </div>
+    <div class="field">
+      <label for="requestedValue">Requested new value</label>
+      <input id="requestedValue" name="requestedValue" [(ngModel)]="requestedValue" required />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="reason">Reason for change</label>
+    <textarea id="reason" name="reason" rows="3" [(ngModel)]="reason" required></textarea>
+  </div>
+
+  <div class="field">
+    <label for="document">Supporting document (if required)</label>
+    <div class="file-row">
+      <label class="btn btn-ghost" for="document">Attach PDF</label>
+      <span>{{ documentName || 'No file selected' }}</span>
+      <input id="document" type="file" accept="application/pdf" (change)="onFileSelected($event)" hidden />
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary" [disabled]="loading()">
+      {{ loading() ? 'Sending…' : editing() ? 'Update Request' : 'Send Request' }}
+    </button>
+  </div>
+</form>
+
+@if (pendingRequests().length) {
+  <section class="card pending-list">
+    <h2>Pending requests</h2>
+    @for (item of pendingRequests(); track item.id) {
+      <div class="pending-row">
+        <span>{{ item.referenceCode }} · {{ item.fieldLabel }}: {{ item.requestedValue }}</span>
+        <button type="button" class="btn btn-ghost" (click)="edit(item)">Edit</button>
+      </div>
+    }
+  </section>
+}

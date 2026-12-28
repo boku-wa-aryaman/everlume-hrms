@@ -1,0 +1,126 @@
+.page-head h1,
+.page-head p {
+  margin: 0;
+}
+
+.page-head {
+  margin-bottom: 18px;
+}
+
+.page-head p,
+.empty {
+  color: var(--muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.table-wrap {
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th:nth-child(1),
+td:nth-child(1) {
+  width: 44px;
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+  width: 120px;
+}
+
+th:nth-child(4),
+td:nth-child(4) {
+  width: 140px;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+  width: 140px;
+}
+
+input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+}
+
+th,
+td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  background: var(--table-head);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.action-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.action-link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+tr.unread td {
+  font-weight: 600;
+}
+
+.detail-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-card h2,
+.detail-card p {
+  margin: 0;
+}
+
+.detail-kicker,
+.detail-date {
+  color: var(--muted);
+}
+
+.detail-card .btn {
+  align-self: flex-start;
+  margin-top: 8px;
+}

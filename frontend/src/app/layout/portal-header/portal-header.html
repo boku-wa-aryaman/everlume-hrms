@@ -1,0 +1,91 @@
+<header class="topbar">
+  <a class="brand" [routerLink]="home()">
+    <span class="logo-spin" aria-hidden="true">
+      <img src="everlume-mark.png" alt="" />
+    </span>
+    <span class="brand-text">
+      <strong>Everlume Solutions</strong>
+      <small>{{ portalLabel() }}</small>
+    </span>
+  </a>
+
+  <nav>
+    @for (tab of tabs(); track tab.path) {
+      <a [routerLink]="tab.path" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
+        {{ tab.label }}
+        @if (tab.path === '/notifications' && unread()) {
+          <span class="badge">{{ unread() }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="tools">
+    <div class="search">
+      <button type="button" class="search-btn" (click)="openSearch()">
+        <span>Search</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      @if (searchOpen()) {
+        <div class="search-menu">
+          <input
+            #searchBox
+            type="search"
+            placeholder="Type a page name"
+            [value]="query()"
+            (input)="onQuery($event)"
+            (keydown.enter)="chooseFirst()"
+          />
+          @for (item of matches(); track item.path) {
+            <button type="button" (click)="go(item.path)">{{ item.label }}</button>
+          } @empty {
+            <p>No matching page.</p>
+          }
+        </div>
+      }
+    </div>
+
+    <button type="button" class="icon-btn" (click)="theme.toggle()" [attr.aria-label]="theme.dark() ? 'Switch to light mode' : 'Switch to dark mode'">
+      @if (theme.dark()) {
+        <span aria-hidden="true">☾</span>
+      } @else {
+        <span aria-hidden="true">☀</span>
+      }
+    </button>
+
+    <a class="icon-btn" [routerLink]="notificationsPath" aria-label="Notifications">
+      <span aria-hidden="true">🔔</span>
+      @if (unread()) {
+        <span class="dot">{{ unread() }}</span>
+      }
+    </a>
+
+    <button type="button" class="profile" (click)="go(home())">
+      <span class="avatar" (click)="pickPhoto($event)">
+        @if (photos.src(); as photo) {
+          <img [src]="photo" alt="" />
+        } @else {
+          {{ auth.employee()?.initials }}
+        }
+        <span class="camera" aria-hidden="true">📷</span>
+      </span>
+      <span class="who">
+        <strong>{{ auth.employee()?.fullName }}</strong>
+        <small>{{ locationLabel() }}</small>
+      </span>
+    </button>
+    <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhoto($event)" />
+
+    @if (portal() === 'employee' && auth.employee()?.hrAccess) {
+      <a class="signout" routerLink="/hr/dashboard">HR portal</a>
+    }
+    @if (portal() === 'hr') {
+      <a class="signout" routerLink="/dashboard">Employee portal</a>
+    }
+    <button type="button" class="signout" (click)="auth.logout()">Sign out</button>
+  </div>
+</header>
+@if (photos.error() && !photos.cropSrc()) {
+  <p class="photo-error">{{ photos.error() }}</p>
+}
+<app-photo-crop />

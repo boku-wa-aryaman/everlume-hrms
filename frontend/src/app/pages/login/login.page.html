@@ -1,0 +1,52 @@
+<div class="login-page">
+  <aside class="login-brand">
+    <div>
+      <img src="everlume-logo.png" alt="Everlume Solutions" />
+      <p>Employee Self-Service</p>
+    </div>
+    <div class="login-copy">
+      <strong>Illuminate next</strong>
+      <span>Secure company sign-in</span>
+    </div>
+  </aside>
+  <section class="login-panel">
+    <form class="login-card" (ngSubmit)="submit()">
+      <h2>Welcome to Everlume HRMS</h2>
+      <p class="subtitle">Enter your official work account</p>
+      @if (error()) {
+        <p class="alert">{{ error() }}</p>
+      }
+      <div class="field">
+        <label for="email">Official email</label>
+        <input id="email" name="email" [(ngModel)]="email" type="email" autocomplete="username" required />
+      </div>
+      <div class="field password-field">
+        <label for="password">Password</label>
+        <div class="password-row">
+          <input
+            id="password"
+            name="password"
+            [(ngModel)]="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            required
+          />
+          <button type="button" class="show-btn" (click)="togglePassword()">
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-primary signin" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Signing in…' : 'Sign in' }}
+      </button>
+      <div class="login-links">
+        <a routerLink="/forgot-password">Forgot password?</a>
+        <button type="button" class="linkish" (click)="supportOpen.set(!supportOpen())">Contact IT support</button>
+      </div>
+      @if (supportOpen()) {
+        <p class="support-note">IT support: it.support@everlume.example. Use this if the account is locked.</p>
+      }
+      <p class="fine-print">Password and MFA are managed by the company identity provider.</p>
+    </form>
+  </section>
+</div>

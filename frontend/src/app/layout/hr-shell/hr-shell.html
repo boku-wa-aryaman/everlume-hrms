@@ -1,0 +1,25 @@
+<div class="shell">
+  <app-portal-header portal="hr" />
+  <main class="content">
+    @if (!hideScopeBar()) {
+    <div class="scope-bar">
+      <label>
+        Date
+        <input type="date" [value]="hr.date()" (change)="changeDate($event)" />
+      </label>
+      <label>
+        Department
+        <select (change)="changeDepartment($event)">
+          <option value="" [selected]="!hr.departmentId()">All ({{ total() }})</option>
+          @for (department of departments(); track department.id) {
+            <option [value]="department.id" [selected]="hr.departmentId() === department.id">
+              {{ department.name }} ({{ department.headcount }})
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    }
+    <router-outlet />
+  </main>
+</div>
