@@ -4,9 +4,11 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, g, jsonify, request
 
 from attendance_rules import (
+    balance_year_for_leave,
     build_day_payload,
     find_leave_for_day,
     find_wfh_for_day,
+    future_year_leave_error,
     leave_balances,
     load_month_context,
     month_bounds,
@@ -338,14 +340,17 @@ def employee_month(employee_id):
         days.append(build_day_payload(current, date.today(), punches.get(current), holidays.get(current),
                                       find_leave_for_day(leaves, current), find_wfh_for_day(wfh_rows, current)))
         current += timedelta(days=1)
-    balances = leave_balances(employee_id, start.year)
+    today = date.today()
+    balance_year = today.year if start.year > today.year else start.year
+    balances = leave_balances(employee_id, balance_year)
     return jsonify({
         "employee": person_payload(person),
-        "today": date.today().isoformat(),
+        "today": today.isoformat(),
         "days": days,
         "weeks": weeks,
         "leaveTypes": leave_types,
         "balances": {key: balances[key]["balance"] for key in ("casual", "earned")},
+        "futureYearLeave": start.year > today.year,
     })
 
 
@@ -452,7 +457,15 @@ def hr_leave(employee_id):
         if cursor.fetchone():
             return jsonify({"error": "A leave request already covers this date."}), 409
         count = 0.5 if half else 1
-        if key in ("casual", "earned") and count > leave_balances(employee_id, day.year)[key]["balance"]:
+        problem = future_year_leave_error(key, day)
+        if problem:
+            return jsonify({"error": problem}), 400
+        balance_year = balance_year_for_leave(day)
+        if key in ("casual", "earned") and count > leave_balances(employee_id, balance_year)[key]["balance"]:
+            if day.year > date.today().year:
+                return jsonify({
+                    "error": "Not enough Earned Leave balance. Leave in a later year uses this year's earned leave balance."
+                }), 400
             return jsonify({"error": f"Not enough {leave_type['label']} balance."}), 400
         cursor.execute(
             """

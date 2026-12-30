@@ -7,6 +7,7 @@ export interface FormOptions {
   categories: { key: string; label: string }[];
   career: { level: string; grade: string; designations: string[] }[];
   people: { id: number; name: string; code: string; role: string; status: string; department: string | null }[];
+  projects: { id: number; name: string; projectManager: string | null }[];
 }
 
 export interface DirectoryEmployee {
@@ -26,6 +27,7 @@ export interface EditableRecord {
   isSelf: boolean;
   managerName: string | null;
   managerName2: string | null;
+  skipLineManager: string | null;
   values: Record<string, string>;
   scheduled: { id: number; field: string; value: string | null; effectiveDate: string }[];
 }

@@ -10,7 +10,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         Pending Verification
       </a>
       <a routerLink="/hr/documents/policies" routerLinkActive="active">Policy Documents</a>
-      <a routerLink="/hr/documents/mine" routerLinkActive="active">My Documents</a>
     </nav>
   `,
   styles: `

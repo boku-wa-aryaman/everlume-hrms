@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { Profile360 } from '../models';
 
 export interface Department {
   id: number;
@@ -43,30 +44,9 @@ export interface HrRequestHistory {
   createdAt: string;
 }
 
-export interface HrEmployeeProfile {
-  employee: RosterEmployee & {
-    initials: string;
-    fatherName: string | null;
-    address: string | null;
-    officialEmail: string;
-    phone: string | null;
-    emergencyContact: string | null;
-    level: string | null;
-    grade: string | null;
-    location: string | null;
-    joiningDate: string | null;
-  };
+export interface HrEmployeeProfile extends Profile360 {
   requests: HrRequestHistory[];
   documents: { id: number; documentName: string; category: string; status: string }[];
-  projects: {
-    id: number;
-    name: string;
-    role: string;
-    lead: string | null;
-    startDate: string;
-    endDate: string | null;
-    status: string;
-  }[];
 }
 
 export interface HrProfileRequest {

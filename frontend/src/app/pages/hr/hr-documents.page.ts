@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 import {
   DocumentDecision,
   HrDocument,
@@ -52,8 +53,8 @@ interface Preview {
       <span class="grow"></span>
       <label>
         Show
-        <select (change)="chooseStatus($event)">
-          <option value="Pending verification" selected>Pending verification</option>
+        <select [value]="status()" (change)="chooseStatus($event)">
+          <option value="Pending verification">Pending verification</option>
           <option value="">All documents</option>
           <option value="Verified">Verified</option>
           <option value="Resubmission requested">Resubmission requested</option>
@@ -221,8 +222,10 @@ export class HrDocumentsPage implements OnDestroy {
   private readonly api = inject(HrDocumentsService);
   private readonly hr = inject(HrService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly route = inject(ActivatedRoute);
+  private linkedRequest = Number(this.route.snapshot.queryParamMap.get('request')) || null;
 
-  readonly status = signal('Pending verification');
+  readonly status = signal(this.route.snapshot.queryParamMap.get('status') || 'Pending verification');
   readonly documents = signal<HrDocument[]>([]);
   readonly pendingCount = signal(0);
   readonly selected = signal<Set<number>>(new Set());
@@ -371,12 +374,27 @@ export class HrDocumentsPage implements OnDestroy {
     }
   }
 
+  private openLinked() {
+    if (this.linkedRequest == null) {
+      return;
+    }
+    const id = this.linkedRequest;
+    this.linkedRequest = null;
+    const item = this.documents().find((other) => other.id === id);
+    if (item) {
+      this.review(item);
+    } else {
+      this.error.set('This document is not in the current list.');
+    }
+  }
+
   private load() {
     this.api.queue(this.status(), this.hr.departmentId()).subscribe({
       next: (response) => {
         this.documents.set(response.documents);
         this.pendingCount.set(response.pending);
         this.selected.set(new Set());
+        this.openLinked();
       },
       error: (err) => this.error.set(err?.error?.error || 'Unable to load documents.'),
     });

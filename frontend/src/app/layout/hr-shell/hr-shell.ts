@@ -1,6 +1,9 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { Department, HrService } from '../../services/hr.service';
+import { EmployeeService } from '../../services/employee.service';
 import { PortalHeader } from '../portal-header/portal-header';
 
 @Component({
@@ -11,11 +14,26 @@ import { PortalHeader } from '../portal-header/portal-header';
 })
 export class HrShell {
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly employees = inject(EmployeeService);
   readonly hr = inject(HrService);
   readonly departments = signal<Department[]>([]);
   readonly total = signal(0);
+  readonly departmentValue = computed(() => {
+    const id = this.hr.departmentId();
+    return id ? String(id) : '';
+  });
 
   constructor() {
+    this.refreshUnread();
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.refreshUnread();
+      });
     // Headcounts depend on the chosen date, so reload them when it changes.
     effect(() => {
       this.hr.date();
@@ -28,8 +46,8 @@ export class HrShell {
     });
   }
 
-  hideScopeBar() {
-    return this.router.url.startsWith('/hr/career-graphs');
+  private refreshUnread() {
+    this.employees.listNotifications('hr').subscribe({ error: () => undefined });
   }
 
   changeDate(event: Event) {
@@ -40,12 +58,7 @@ export class HrShell {
   }
 
   changeDepartment(event: Event) {
-    const value = Number((event.target as HTMLSelectElement).value);
-    this.hr.departmentId.set(value || null);
-    // The request queue just filters in place; elsewhere, show the department on the dashboard.
-    // The employee list and forms stay where they are.
-    if (!/^\/hr\/(profile-requests|corrections|documents|career-graphs|my-attendance|attendance|employees($|\/new|\/\d+\/edit))/.test(this.router.url)) {
-      void this.router.navigateByUrl('/hr/dashboard');
-    }
+    const value = Number((event.target as HTMLSelectElement).value) || null;
+    this.hr.departmentId.set(value);
   }
 }

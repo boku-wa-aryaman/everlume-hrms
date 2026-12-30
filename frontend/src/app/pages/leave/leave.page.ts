@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { ApprovalsPage } from '../approvals/approvals.page';
 import { AuthService } from '../../services/auth.service';
 import {
   FloatingHoliday,
@@ -15,16 +16,19 @@ import { EmployeeService } from '../../services/employee.service';
 
 @Component({
   selector: 'app-leave-page',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, ApprovalsPage],
   templateUrl: './leave.page.html',
   styleUrl: './leave.page.scss',
 })
 export class LeavePage implements OnInit {
   private readonly employees = inject(EmployeeService);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
 
   readonly leaveTypes = signal<LeaveType[]>([]);
-  readonly activeTab = signal<'apply' | 'requests'>('apply');
+  readonly activeTab = signal<'apply' | 'requests' | 'approve'>('apply');
+  readonly approveRequest = signal<number | null>(null);
+  readonly approveStatus = signal('Pending');
   readonly leaves = signal<LeaveRequest[]>([]);
   readonly drafts = signal<LeaveDraft[]>([]);
   readonly balances = signal<LeaveBalances | null>(null);
@@ -44,6 +48,12 @@ export class LeavePage implements OnInit {
   description = '';
 
   ngOnInit() {
+    const params = this.route.snapshot.queryParamMap;
+    if (params.get('tab') === 'approve' && this.auth.canApprove()) {
+      this.activeTab.set('approve');
+      this.approveRequest.set(Number(params.get('request')) || null);
+      this.approveStatus.set(params.get('status') || 'Pending');
+    }
     this.employees.listLeaveTypes().subscribe({
       next: (response) => this.leaveTypes.set(response.leaveTypes),
     });
@@ -65,13 +75,17 @@ export class LeavePage implements OnInit {
     this.durationType = 'Full Day';
     this.halfDaySession = '';
     this.error.set('');
+    this.keepFutureYearLeaveType();
   }
 
-  showTab(tab: 'apply' | 'requests') {
+  showTab(tab: 'apply' | 'requests' | 'approve') {
     this.activeTab.set(tab);
     this.error.set('');
     if (tab === 'requests') {
       this.loadLeaves();
+    }
+    if (tab !== 'approve') {
+      this.approveRequest.set(null);
     }
   }
 
@@ -80,9 +94,24 @@ export class LeavePage implements OnInit {
     if (this.leaveTypeKey === 'floating') {
       this.applyFloatingHoliday();
     }
+    this.keepFutureYearLeaveType();
+  }
+
+  availableLeaveTypes() {
+    if (this.isFutureYearLeave()) {
+      return this.leaveTypes().filter((option) => option.key === 'earned' || option.key === 'lwp');
+    }
+    return this.leaveTypes();
+  }
+
+  isFutureYearLeave() {
+    const year = Number((this.startDate || '').slice(0, 4));
+    return Boolean(year) && year > new Date().getFullYear();
   }
 
   onDatesChange() {
+    this.error.set('');
+    this.keepFutureYearLeaveType();
     const days = this.inclusiveDays();
     if (days == null) {
       return;
@@ -213,6 +242,10 @@ export class LeavePage implements OnInit {
       this.error.set('Choose Morning or Afternoon.');
       return null;
     }
+    if (this.isFutureYearLeave() && this.leaveTypeKey !== 'earned' && this.leaveTypeKey !== 'lwp') {
+      this.error.set('Leave in a later year can only be earned leave or leave without pay. Earned leave uses this year\'s earned leave balance.');
+      return null;
+    }
     if (this.leaveTypeKey !== 'floating') {
       const holiday = this.holidayInRange();
       if (holiday) {
@@ -252,6 +285,12 @@ export class LeavePage implements OnInit {
     return Boolean(this.startDate || this.endDate || this.description.trim());
   }
 
+  private keepFutureYearLeaveType() {
+    if (this.isFutureYearLeave() && this.leaveTypeKey !== 'earned' && this.leaveTypeKey !== 'lwp') {
+      this.leaveTypeKey = 'earned';
+    }
+  }
+
   private applyFloatingHoliday() {
     const holiday = this.floatingHoliday();
     if (!holiday) {
@@ -263,6 +302,7 @@ export class LeavePage implements OnInit {
     this.endDate = holiday.date;
     this.durationType = 'Full Day';
     this.halfDaySession = '';
+    this.keepFutureYearLeaveType();
   }
 
   private loadLeaves() {

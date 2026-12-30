@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { EMPLOYEE_STEPS, HR_STEPS } from '../../models';
 import { AuthService } from '../../services/auth.service';
@@ -35,11 +35,20 @@ export class PortalHeader {
   readonly photoBusy = signal(false);
 
   constructor() {
-    this.employees.listNotifications().subscribe({ error: () => undefined });
+    effect(() => {
+      this.employees.listNotifications(this.portal()).subscribe({ error: () => undefined });
+    });
   }
 
   readonly home = computed(() => (this.portal() === 'hr' ? '/hr/dashboard' : '/dashboard'));
-  readonly notificationsPath = '/notifications';
+  readonly notificationsPath = computed(() => (this.portal() === 'hr' ? '/hr/notifications' : '/notifications'));
+  readonly profilePath = computed(() => {
+    if (this.portal() === 'hr') {
+      const id = this.auth.employee()?.id;
+      return id ? `/hr/employees/${id}` : '/hr/dashboard';
+    }
+    return '/profile';
+  });
   readonly portalLabel = computed(() => {
     if (this.portal() === 'hr') {
       return 'HRMS / HR ADMIN';
@@ -53,26 +62,20 @@ export class PortalHeader {
       return [
         { path: '/hr/dashboard', label: 'Dashboard' },
         { path: '/hr/employees', label: 'Employees' },
-        { path: '/hr/my-attendance', label: 'My Attendance' },
-        { path: '/hr/attendance', label: 'Team Attendance' },
-        { path: '/hr/corrections', label: 'Corrections' },
-        { path: '/hr/attendance-shortfall', label: 'Shortfall' },
+        { path: '/hr/attendance', label: 'Employee Attendance' },
+        { path: '/hr/profile-requests', label: 'Profile Requests' },
+        { path: '/hr/projects', label: 'Projects' },
         { path: '/hr/documents', label: 'Documents' },
-        { path: '/hr/career-graphs', label: 'Career Graphs' },
       ];
     }
-    const tabs = [
+    return [
       { path: '/dashboard', label: 'Dashboard' },
       { path: '/attendance', label: 'Attendance' },
       { path: '/leave', label: 'Leave' },
       { path: '/documents', label: 'Documents' },
-      { path: '/notifications', label: 'Notifications' },
+      { path: '/projects', label: 'Projects' },
       { path: '/career-graphs', label: 'Career Graphs' },
     ];
-    if (this.auth.canApprove()) {
-      tabs.splice(3, 0, { path: '/approvals', label: 'Approvals' });
-    }
-    return tabs;
   });
 
   readonly commands = computed(() => {
@@ -80,12 +83,11 @@ export class PortalHeader {
       this.portal() === 'hr'
         ? [
             ...HR_STEPS.map((step) => ({ path: step.path, label: step.label })),
-            { path: '/hr/career-graphs', label: 'Career Graphs' },
+            { path: '/hr/notifications', label: 'Notifications' },
             { path: '/dashboard', label: 'My employee portal' },
-            { path: '/notifications', label: 'Notifications' },
           ]
         : [
-            ...EMPLOYEE_STEPS.filter((step) => step.path !== '/approvals' || this.auth.canApprove()).map((step) => ({
+            ...EMPLOYEE_STEPS.filter((step) => step.path !== '/leave?tab=approve' || this.auth.canApprove()).map((step) => ({
               path: step.path,
               label: step.label,
             })),

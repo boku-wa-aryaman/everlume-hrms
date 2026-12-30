@@ -1,0 +1,130 @@
+<div class="tabs" role="tablist">
+  @for (name of sections; track name) {
+    <button
+      type="button"
+      role="tab"
+      [class.active]="section() === name"
+      [attr.aria-selected]="section() === name"
+      (click)="show(name)"
+    >
+      {{ name }}
+    </button>
+  }
+</div>
+
+@let person = profile().employee;
+
+@switch (section()) {
+  @case ('Personal information') {
+    <article class="card">
+      <header>
+        <h2>Personal information</h2>
+        @if (requestUpdate()) {
+          <a routerLink="/dashboard/request-update" [queryParams]="{ field: 'full_name' }">Edit</a>
+        }
+      </header>
+      <dl>
+        <div><dt>Full name</dt><dd>{{ value(person.fullName) }}</dd></div>
+        <div><dt>Father's name</dt><dd>{{ value(person.fatherName) }}</dd></div>
+        <div><dt>Date of birth</dt><dd>{{ person.dateOfBirth ? (person.dateOfBirth | date: 'd MMM y') : '—' }}</dd></div>
+        <div><dt>Residential address</dt><dd>{{ value(person.address) }}</dd></div>
+        <div><dt>Official email</dt><dd>{{ value(person.officialEmail) }}</dd></div>
+        <div><dt>Personal email</dt><dd>{{ value(person.personalEmail) }}</dd></div>
+        <div><dt>Contact number</dt><dd>{{ value(person.phone) }}</dd></div>
+        <div><dt>Emergency contact</dt><dd>{{ value(person.emergencyContact) }}</dd></div>
+      </dl>
+    </article>
+  }
+  @case ('Employment information') {
+    <article class="card">
+      <header>
+        <h2>Employment information</h2>
+      </header>
+      <dl>
+        <div><dt>Employee ID</dt><dd>{{ value(person.employeeCode) }}</dd></div>
+        <div><dt>Level</dt><dd>{{ value(person.level) }}</dd></div>
+        <div><dt>Grade</dt><dd>{{ value(person.grade) }}</dd></div>
+        <div><dt>Designation</dt><dd>{{ value(person.designation) }}</dd></div>
+        <div><dt>Department</dt><dd>{{ value(person.department) }}</dd></div>
+        <div><dt>Skip line manager</dt><dd>{{ value(person.skipLineManager) }}</dd></div>
+        <div><dt>Reporting manager</dt><dd>{{ value(person.managerName) }}</dd></div>
+        <div><dt>Second reporting manager</dt><dd>{{ value(person.managerName2) }}</dd></div>
+        <div><dt>HR contact</dt><dd>{{ value(person.hrContact) }}</dd></div>
+        <div><dt>Joining date</dt><dd>{{ person.joiningDate ? (person.joiningDate | date: 'd MMM y') : '—' }}</dd></div>
+        <div><dt>Employment status</dt><dd>{{ value(person.status) }}</dd></div>
+        <div><dt>Employment type</dt><dd>{{ value(person.employmentType) }}</dd></div>
+        @if (person.status === 'Probation') {
+          <div><dt>Probation (months)</dt><dd>{{ value(person.probationMonths) }}</dd></div>
+        }
+        <div><dt>Work location</dt><dd>{{ value(person.location) }}</dd></div>
+        <div><dt>Work mode</dt><dd>{{ value(person.workMode) }}</dd></div>
+        <div><dt>Shift</dt><dd>{{ value(person.shift) }}</dd></div>
+      </dl>
+    </article>
+  }
+  @case ('Previous employment information') {
+    <article class="card">
+      <header>
+        <h2>Previous employment information</h2>
+      </header>
+      @if (profile().previousEmployment; as previous) {
+        <dl>
+          <div><dt>Company name</dt><dd>{{ value(previous.companyName) }}</dd></div>
+          <div><dt>Employee code</dt><dd>{{ value(previous.employeeCode) }}</dd></div>
+          <div><dt>Designation</dt><dd>{{ value(previous.designation) }}</dd></div>
+          <div><dt>Joining date</dt><dd>{{ previous.joiningDate | date: 'd MMM y' }}</dd></div>
+          <div><dt>Leaving date</dt><dd>{{ previous.lastWorkingDate | date: 'd MMM y' }}</dd></div>
+          <div><dt>Previous CTC</dt><dd>{{ previous.lastDrawnCtc | number: '1.0-2' }}</dd></div>
+          <div><dt>Reason for leaving</dt><dd>{{ value(previous.reasonForLeaving) }}</dd></div>
+          <div><dt>Employer address</dt><dd>{{ value(previous.employerAddress) }}</dd></div>
+        </dl>
+      } @else if (profile().hasPastExperience === false) {
+        <p class="empty">No past experience recorded.</p>
+      } @else {
+        <p class="empty">No previous employment details recorded.</p>
+      }
+    </article>
+  }
+  @case ('Bank details') {
+    <article class="card">
+      <header>
+        <h2>Bank details</h2>
+      </header>
+      @if (profile().bankDetails; as bank) {
+        <dl>
+          <div><dt>Account holder name</dt><dd>{{ value(bank.accountHolder) }}</dd></div>
+          <div><dt>Bank name</dt><dd>{{ value(bank.bankName) }}</dd></div>
+          <div><dt>Bank account number</dt><dd>{{ value(bank.accountNumber) }}</dd></div>
+          <div><dt>IFSC code</dt><dd>{{ value(bank.ifscCode) }}</dd></div>
+          <div><dt>Branch name</dt><dd>{{ value(bank.branchName) }}</dd></div>
+          <div><dt>Account type</dt><dd>{{ value(bank.accountType) }}</dd></div>
+        </dl>
+      } @else {
+        <p class="empty">No bank details recorded.</p>
+      }
+    </article>
+  }
+  @case ('Projects') {
+    @for (item of profile().projects; track item.id) {
+      <article class="card">
+        <header>
+          <h2>{{ item.name }}</h2>
+        </header>
+        <dl>
+          <div><dt>Description</dt><dd>{{ value(item.description) }}</dd></div>
+          <div><dt>Departments</dt><dd>{{ departmentNames(item.departments) }}</dd></div>
+          <div><dt>Project manager</dt><dd>{{ item.projectManager?.fullName || '—' }}</dd></div>
+          <div><dt>Start</dt><dd>{{ item.startDate | date: 'd MMM y' }}</dd></div>
+          <div><dt>End</dt><dd>{{ item.endDate ? (item.endDate | date: 'd MMM y') : '—' }}</dd></div>
+        </dl>
+      </article>
+    } @empty {
+      <article class="card">
+        <header>
+          <h2>Projects</h2>
+        </header>
+        <p class="empty">No project assignments recorded.</p>
+      </article>
+    }
+  }
+}

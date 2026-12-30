@@ -61,6 +61,41 @@
           <span>Next Grade: <strong>{{ nextGradeLabel() }}</strong></span>
         </li>
       </ul>
+      <button type="button" class="walker-toggle" [attr.aria-expanded]="walkerOpen()" (click)="walkerOpen.set(!walkerOpen())">
+        {{ walkerOpen() ? 'Done customising' : 'Customise character' }}
+      </button>
+      @if (walkerOpen()) {
+        <div class="walker-settings">
+          @if (photos.src(); as photo) {
+            <span class="face-preview" [style.border-color]="walker.settings().color">
+              <img [src]="photo" alt="Face preview" [style.transform]="facePreview()" />
+            </span>
+          } @else {
+            <small>Add a profile photo to use it as the face.</small>
+          }
+          <div class="swatches" role="group" aria-label="Character colour">
+            @for (color of walkerColors; track color) {
+              <button
+                type="button"
+                [style.background]="color"
+                [class.active]="walker.settings().color === color"
+                [attr.aria-label]="'Colour ' + color"
+                (click)="walker.update({ color })"
+              ></button>
+            }
+            <input type="color" aria-label="Custom character colour" [value]="walker.settings().color" (input)="setWalker('color', $event)" />
+          </div>
+          <label>Size <input type="range" min="0.7" max="1.5" step="0.05" [value]="walker.settings().size" (input)="setWalker('size', $event)" /></label>
+          <label>Face zoom <input type="range" min="1" max="3" step="0.05" [value]="walker.settings().zoom" (input)="setWalker('zoom', $event)" /></label>
+          <label>Face left / right <input type="range" min="-40" max="40" step="1" [value]="walker.settings().x" (input)="setWalker('x', $event)" /></label>
+          <label>Face up / down <input type="range" min="-40" max="40" step="1" [value]="walker.settings().y" (input)="setWalker('y', $event)" /></label>
+          <div class="walker-actions">
+            <button type="button" (click)="walkerPhoto.click()">{{ photos.src() ? 'Change photo' : 'Add photo' }}</button>
+            <button type="button" (click)="walker.reset()">Reset</button>
+          </div>
+          <input #walkerPhoto type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhoto($event)" />
+        </div>
+      }
     </aside>
 
     <div class="path-panel">
@@ -70,19 +105,27 @@
           <g #pathDots></g>
           <polygon #pathArrow />
         </svg>
-        <div class="steps">
+        <div class="steps" [style.padding-top.px]="boardHeadroom()" [style.--base]="barBase() + 'px'" [style.--gap]="barStep() + 'px'">
           @for (row of chart.grades; track row.grade) {
             <button
               type="button"
               class="step"
               [class.current]="row.grade === chart.current.grade"
+              [class.walkway]="row.grade === walkerGrade()"
               [class.past]="gradeIndex(row.grade) < gradeIndex(chart.current.grade || '')"
               [style.--step]="gradeIndex(row.grade)"
-              (click)="selectGrade(row.grade)"
+              (click)="pinDetails(row, $event)"
+              (pointerenter)="showHover(row, $event)"
+              (pointerleave)="hideHover()"
+              (focus)="showHover(row, $event)"
+              (blur)="hideHover()"
             >
               <span class="path-dot" [class.here]="row.grade === chart.current.grade"></span>
+              @if (row.grade === walkerGrade()) {
+                <app-career-walker [look]="walker.settings()" />
+              }
               @if (row.grade === chart.current.grade) {
-                <span class="here-flag">
+                <span class="here-flag" [style.bottom]="'calc(100% + ' + walkerRoom() + 'px)'" [style.--room]="walkerRoom() + 'px'">
                   You are here
                   <span class="here-pin"></span>
                 </span>
@@ -127,7 +170,15 @@
 
       <div class="level-pills">
         @for (level of levels; track level.id) {
-          <button type="button" [class.active]="selectedLevel() === level.id" (click)="selectLevel(level.id)">
+          <button
+            type="button"
+            [class.active]="selectedLevel() === level.id"
+            (click)="pinDetails({ grade: '', level: level.id }, $event)"
+            (pointerenter)="showHover({ grade: '', level: level.id }, $event)"
+            (pointerleave)="hideHover()"
+            (focus)="showHover({ grade: '', level: level.id }, $event)"
+            (blur)="hideHover()"
+          >
             <span>
               <strong>{{ level.label }}</strong>
               <small>({{ level.range }})</small>
@@ -139,113 +190,131 @@
     </div>
   </section>
 
-  <section class="details-grid">
-    <aside class="levels-card">
-      <h2>Levels &amp; Grades</h2>
-      <div class="level-list">
-        @for (level of levels; track level.id) {
-          <button type="button" [class.active]="selectedLevel() === level.id" (click)="selectLevel(level.id)">
-            <span class="level-icon" aria-hidden="true">
-              @switch (levelIcon(level.id)) {
-                @case ('gear') {
-                  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7" /><path d="M12 4.5v2M12 17.5v2M4.5 12h2M17.5 12h2M6.4 6.4l1.4 1.4M16.2 16.2l1.4 1.4M17.6 6.4l-1.4 1.4M7.8 16.2l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-                }
-                @case ('trophy') {
-                  <svg viewBox="0 0 24 24" fill="none"><path d="M8 5h8v4a4 4 0 0 1-8 0V5Z" stroke="currentColor" stroke-width="1.7" /><path d="M8 7H5.5A2.5 2.5 0 0 0 8 10.5M16 7h2.5A2.5 2.5 0 0 1 16 10.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 13v3M9 19h6" stroke="currentColor" stroke-width="1.7" /></svg>
-                }
-                @case ('crown') {
-                  <svg viewBox="0 0 24 24" fill="none"><path d="M4 16 6.5 8 12 12l5.5-4L20 16H4Z" stroke="currentColor" stroke-width="1.7" /><path d="M5 19h14" stroke="currentColor" stroke-width="1.7" /></svg>
-                }
-                @default {
-                  <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="2.4" stroke="currentColor" stroke-width="1.7" /><circle cx="16" cy="10" r="2" stroke="currentColor" stroke-width="1.7" /><path d="M4.5 18c.8-2.4 2.5-3.6 4.5-3.6 1.5 0 2.8.6 3.7 1.7" stroke="currentColor" stroke-width="1.7" /></svg>
-                }
-              }
-            </span>
-            <span>{{ level.label }} ({{ level.range }})</span>
-            <span class="level-arrow" aria-hidden="true">›</span>
-          </button>
-        }
-      </div>
-    </aside>
+  @if (hovered(); as hover) {
+    <div
+      #hoverPanel
+      class="hover-details"
+      [class.pinned]="pinned()"
+      [attr.role]="pinned() ? 'dialog' : 'tooltip'"
+      aria-label="Grade details"
+      [attr.inert]="pinned() ? null : ''"
+      [style.top.px]="hover.top"
+      [style.left.px]="hover.left"
+      [style.width.px]="hover.width"
+    >
+      <ng-container *ngTemplateOutlet="details; context: { meta: hoveredLevel(), rows: hoveredGrades(), focus: hover.grade }" />
+    </div>
+  }
 
-    <article class="grades-card">
-      <header>
-        <span class="section-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="2.4" stroke="currentColor" stroke-width="1.7" /><circle cx="16" cy="10" r="2" stroke="currentColor" stroke-width="1.7" /><path d="M4.5 18c.8-2.4 2.5-3.6 4.5-3.6 1.5 0 2.8.6 3.7 1.7" stroke="currentColor" stroke-width="1.7" /></svg>
-        </span>
-        <div>
-          <h2>{{ selectedLevelMeta().label }} – {{ selectedLevelMeta().title }}</h2>
-          <p>Grades and designations under {{ selectedLevelMeta().label }} ({{ selectedLevelMeta().range }})</p>
+  <ng-template #details let-meta="meta" let-rows="rows" let-focus="focus">
+    <section class="details-grid">
+      <aside class="levels-card">
+        <h2>Levels &amp; Grades</h2>
+        <div class="level-list">
+          @for (level of levels; track level.id) {
+            <button type="button" [class.active]="meta.id === level.id" (click)="selectLevel(level.id)">
+              <span class="level-icon" aria-hidden="true">
+                @switch (levelIcon(level.id)) {
+                  @case ('gear') {
+                    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7" /><path d="M12 4.5v2M12 17.5v2M4.5 12h2M17.5 12h2M6.4 6.4l1.4 1.4M16.2 16.2l1.4 1.4M17.6 6.4l-1.4 1.4M7.8 16.2l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                  }
+                  @case ('trophy') {
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M8 5h8v4a4 4 0 0 1-8 0V5Z" stroke="currentColor" stroke-width="1.7" /><path d="M8 7H5.5A2.5 2.5 0 0 0 8 10.5M16 7h2.5A2.5 2.5 0 0 1 16 10.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 13v3M9 19h6" stroke="currentColor" stroke-width="1.7" /></svg>
+                  }
+                  @case ('crown') {
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 16 6.5 8 12 12l5.5-4L20 16H4Z" stroke="currentColor" stroke-width="1.7" /><path d="M5 19h14" stroke="currentColor" stroke-width="1.7" /></svg>
+                  }
+                  @default {
+                    <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="2.4" stroke="currentColor" stroke-width="1.7" /><circle cx="16" cy="10" r="2" stroke="currentColor" stroke-width="1.7" /><path d="M4.5 18c.8-2.4 2.5-3.6 4.5-3.6 1.5 0 2.8.6 3.7 1.7" stroke="currentColor" stroke-width="1.7" /></svg>
+                  }
+                }
+              </span>
+              <span>{{ level.label }} ({{ level.range }})</span>
+              <span class="level-arrow" aria-hidden="true">›</span>
+            </button>
+          }
         </div>
-      </header>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Grade</th>
-              <th>Designations</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of selectedGrades(); track row.grade) {
-              <tr [class.current]="row.grade === chart.current.grade">
-                <td>{{ row.grade }}</td>
-                <td>
-                  @for (designation of row.designations; track designation; let last = $last) {
-                    <span [class.picked]="row.grade === chart.current.grade && designation === chart.current.designation">{{ designation }}</span>{{ last ? '' : ', ' }}
-                  }
-                </td>
-                <td>
-                  @if (row.grade === chart.current.grade) {
-                    <span class="current-pill">✓ Current Grade</span>
-                  }
-                </td>
+      </aside>
+
+      <article class="grades-card">
+        <header>
+          <span class="section-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="2.4" stroke="currentColor" stroke-width="1.7" /><circle cx="16" cy="10" r="2" stroke="currentColor" stroke-width="1.7" /><path d="M4.5 18c.8-2.4 2.5-3.6 4.5-3.6 1.5 0 2.8.6 3.7 1.7" stroke="currentColor" stroke-width="1.7" /></svg>
+          </span>
+          <div>
+            <h2>{{ meta.label }} – {{ meta.title }}</h2>
+            <p>Grades and designations under {{ meta.label }} ({{ meta.range }})</p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Grade</th>
+                <th>Designations</th>
+                <th></th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </article>
+            </thead>
+            <tbody>
+              @for (row of rows; track row.grade) {
+                <tr [class.current]="row.grade === chart.current.grade" [class.hovered]="row.grade === focus">
+                  <td>{{ row.grade }}</td>
+                  <td>
+                    @for (designation of row.designations; track designation; let last = $last) {
+                      <span [class.picked]="row.grade === chart.current.grade && designation === chart.current.designation">{{ designation }}</span>{{ last ? '' : ', ' }}
+                    }
+                  </td>
+                  <td>
+                    @if (row.grade === chart.current.grade) {
+                      <span class="current-pill">✓ Current Grade</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
 
-    <aside class="current-card">
-      <header>
-        <span class="section-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <rect x="4" y="8" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.7" />
-            <path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8" stroke="currentColor" stroke-width="1.7" />
-          </svg>
-        </span>
-        <h2>Current Grade Details</h2>
-        <span class="mini-chart" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M4 18V11M10 18V7M16 18v-5M21 18H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
-        </span>
-      </header>
-      <dl>
-        <div>
-          <dt>Grade</dt>
-          <dd><span class="grade-chip">{{ chart.current.grade || '—' }}</span></dd>
-        </div>
-        <div>
-          <dt>Designation</dt>
-          <dd>{{ chart.current.designation || '—' }}</dd>
-        </div>
-        <div>
-          <dt>Level</dt>
-          <dd>{{ levelTitle(currentLevel()) }}</dd>
-        </div>
-        <div class="next-row">
-          <dt>Next Grade</dt>
-          <dd>
-            <span>{{ nextGradeLabel() }}</span>
-            @if (nextGrade()) {
-              <button type="button" (click)="goToNextGrade()" aria-label="Show next grade">›</button>
-            }
-          </dd>
-        </div>
-      </dl>
-    </aside>
-  </section>
+      <aside class="current-card">
+        <header>
+          <span class="section-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="8" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.7" />
+              <path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8" stroke="currentColor" stroke-width="1.7" />
+            </svg>
+          </span>
+          <h2>Current Grade Details</h2>
+          <span class="mini-chart" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 18V11M10 18V7M16 18v-5M21 18H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+        </header>
+        <dl>
+          <div>
+            <dt>Grade</dt>
+            <dd><span class="grade-chip">{{ chart.current.grade || '—' }}</span></dd>
+          </div>
+          <div>
+            <dt>Designation</dt>
+            <dd>{{ chart.current.designation || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Level</dt>
+            <dd>{{ levelTitle(currentLevel()) }}</dd>
+          </div>
+          <div class="next-row">
+            <dt>Next Grade</dt>
+            <dd>
+              <span>{{ nextGradeLabel() }}</span>
+              @if (nextGrade()) {
+                <button type="button" (click)="goToNextGrade()" aria-label="Show next grade">›</button>
+              }
+            </dd>
+          </div>
+        </dl>
+      </aside>
+    </section>
+  </ng-template>
 }

@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HrProfileRequest, HrService, openPdf } from '../../services/hr.service';
 
 type Decision = 'Approved' | 'Rejected';
@@ -119,6 +119,8 @@ type Decision = 'Approved' | 'Rejected';
 })
 export class HrRequestsPage {
   private readonly hr = inject(HrService);
+  private readonly route = inject(ActivatedRoute);
+  private linkedRequest = Number(this.route.snapshot.queryParamMap.get('request')) || null;
 
   readonly requests = signal<HrProfileRequest[]>([]);
   readonly selected = signal<Set<number>>(new Set());
@@ -196,11 +198,26 @@ export class HrRequestsPage {
     });
   }
 
+  private openLinked() {
+    if (this.linkedRequest == null) {
+      return;
+    }
+    const id = this.linkedRequest;
+    this.linkedRequest = null;
+    const item = this.requests().find((other) => other.id === id);
+    if (item) {
+      this.open.set(item);
+    } else {
+      this.error.set('This request has already been decided or is outside your current department filter.');
+    }
+  }
+
   private load() {
     this.hr.profileRequests().subscribe({
       next: (response) => {
         this.requests.set(response.requests);
         this.selected.set(new Set());
+        this.openLinked();
       },
       error: (err) => this.error.set(err?.error?.error || 'Unable to load requests.'),
     });

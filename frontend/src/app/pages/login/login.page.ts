@@ -13,7 +13,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  email = 'aditi.sharma@everlume.example';
+  email = '';
   password = '';
   readonly showPassword = signal(false);
   readonly error = signal('');

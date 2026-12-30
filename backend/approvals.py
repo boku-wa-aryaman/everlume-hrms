@@ -1,7 +1,9 @@
 """Who decides a request, and the checks made before a decision is saved."""
+from datetime import date
+
 from flask import Blueprint, g, jsonify, request
 
-from attendance_rules import leave_balances
+from attendance_rules import balance_year_for_leave, future_year_leave_error, leave_balances
 from auth import require_auth, require_hr
 from db import db_cursor
 
@@ -33,8 +35,12 @@ def leave_warning(cursor, row):
     )
     if cursor.fetchone():
         return "An approved leave already covers these dates."
+    problem = future_year_leave_error(row["leave_type_key"], row["start_date"])
+    if problem:
+        return problem
     if row["leave_type_key"] in ("casual", "earned"):
-        balance = leave_balances(row["employee_id"], row["start_date"].year)[row["leave_type_key"]]["balance"]
+        year = balance_year_for_leave(row["start_date"], date.today())
+        balance = leave_balances(row["employee_id"], year)[row["leave_type_key"]]["balance"]
         if balance < 0:
             return "The leave balance is no longer enough."
     return None

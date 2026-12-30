@@ -30,6 +30,7 @@ export interface EmployeeMonth {
   weeks: Week[];
   leaveTypes: { key: string; label: string }[];
   balances: { casual: number; earned: number };
+  futureYearLeave?: boolean;
 }
 
 export interface Query {

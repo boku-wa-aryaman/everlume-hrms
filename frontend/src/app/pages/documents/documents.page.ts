@@ -10,11 +10,10 @@ import {
 } from '../../models';
 import { EmployeeService } from '../../services/employee.service';
 import { HrDocumentsService, Policy } from '../../services/hr-documents.service';
-import { HrDocTabs } from '../hr/hr-doc-tabs';
 
 @Component({
   selector: 'app-documents-page',
-  imports: [FormsModule, RouterLink, HrDocTabs],
+  imports: [FormsModule, RouterLink],
   templateUrl: './documents.page.html',
   styleUrl: './documents.page.scss',
 })
@@ -26,9 +25,9 @@ export class DocumentsPage implements OnInit, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   private handbookObjectUrl: string | null = null;
   private readonly policyApi = inject(HrDocumentsService);
-  readonly inHr = this.router.url.startsWith('/hr');
-  readonly base = this.inHr ? '/hr/documents/mine' : '/documents';
+  readonly base = '/documents';
   readonly otherPolicies = signal<Policy[]>([]);
+  readonly olderOpen = signal<string | null>(null);
   readonly needsUpload = (status: string) => status === 'Rejected' || status === 'Resubmission requested';
 
   readonly view = signal<'list' | 'upload' | 'policies' | 'sent'>('list');
@@ -226,6 +225,10 @@ export class DocumentsPage implements OnInit, OnDestroy {
       next: (blob) => this.openBlob(blob, `${policy.title}.pdf`, false),
       error: () => this.error.set('Unable to open this policy.'),
     });
+  }
+
+  toggleOlder(title: string) {
+    this.olderOpen.set(this.olderOpen() === title ? null : title);
   }
 
   loadHandbook() {

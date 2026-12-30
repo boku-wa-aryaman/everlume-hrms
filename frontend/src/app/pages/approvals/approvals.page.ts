@@ -1,5 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ApprovalRequest, ApprovalsService } from '../../services/approvals.service';
 
 const keyOf = (item: ApprovalRequest) => `${item.kind}:${item.id}`;
@@ -7,10 +7,12 @@ const keyOf = (item: ApprovalRequest) => `${item.kind}:${item.id}`;
 @Component({
   selector: 'app-approvals-page',
   template: `
-    <header class="page-head">
-      <h1>Approve requests</h1>
-      <p>{{ pending() }} leave and work from home request(s) from your direct reports are waiting.</p>
-    </header>
+    @if (!embedded()) {
+      <header class="page-head">
+        <h1>Approve requests</h1>
+        <p>{{ pending() }} work from home request(s) from your direct reports are waiting.</p>
+      </header>
+    }
 
     @if (error()) {
       <p class="alert">{{ error() }}</p>
@@ -32,11 +34,13 @@ const keyOf = (item: ApprovalRequest) => `${item.kind}:${item.id}`;
       </button>
       <button type="button" class="btn btn-ghost" [disabled]="!chosen().length" (click)="ask('Rejected')">Reject</button>
       <input type="search" placeholder="Name or employee ID" [value]="search()" (keyup.enter)="find($event)" />
-      <select [value]="kind()" (change)="chooseKind($event)">
-        <option value="">Leave and WFH</option>
-        <option value="leave">Leave</option>
-        <option value="wfh">Work From Home</option>
-      </select>
+      @if (!fixedKind()) {
+        <select [value]="kind()" (change)="chooseKind($event)">
+          <option value="">Leave and WFH</option>
+          <option value="leave">Leave</option>
+          <option value="wfh">Work From Home</option>
+        </select>
+      }
       <select [value]="status()" (change)="chooseStatus($event)">
         <option value="Pending">Pending</option>
         <option value="">All</option>
@@ -157,9 +161,15 @@ const keyOf = (item: ApprovalRequest) => `${item.kind}:${item.id}`;
     textarea, input, select { font: inherit; }
   `,
 })
-export class ApprovalsPage {
+export class ApprovalsPage implements OnInit {
   private readonly api = inject(ApprovalsService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  readonly embedded = input(false);
+  readonly fixedKind = input('');
+  readonly linkedRequestInput = input<number | null>(null, { alias: 'linkedRequest' });
+  readonly initialStatus = input('Pending');
 
   readonly requests = signal<ApprovalRequest[]>([]);
   readonly pending = signal(0);
@@ -167,7 +177,8 @@ export class ApprovalsPage {
   readonly opened = signal<ApprovalRequest | null>(null);
   readonly bulk = signal<'Approved' | 'Rejected' | null>(null);
   readonly status = signal('Pending');
-  readonly kind = signal(this.route.snapshot.queryParamMap.get('kind') || '');
+  readonly kind = signal('');
+  private linkedRequest: number | null = null;
   readonly search = signal('');
   readonly busy = signal(false);
   readonly error = signal('');
@@ -180,7 +191,23 @@ export class ApprovalsPage {
   readonly chosen = computed(() => this.selectable().filter((item) => this.selected().has(keyOf(item))));
   readonly allSelected = computed(() => !!this.selectable().length && this.chosen().length === this.selectable().length);
 
-  constructor() {
+  ngOnInit() {
+    if (!this.embedded() && this.route.snapshot.queryParamMap.get('kind') !== 'wfh') {
+      const params = this.route.snapshot.queryParamMap;
+      void this.router.navigate(['/leave'], {
+        queryParams: {
+          tab: 'approve',
+          request: params.get('request') || undefined,
+          status: params.get('status') || undefined,
+        },
+      });
+      return;
+    }
+    this.kind.set(this.fixedKind() || this.route.snapshot.queryParamMap.get('kind') || '');
+    this.status.set(this.embedded() ? this.initialStatus() : this.route.snapshot.queryParamMap.get('status') ?? 'Pending');
+    this.linkedRequest = this.embedded()
+      ? this.linkedRequestInput()
+      : Number(this.route.snapshot.queryParamMap.get('request')) || null;
     this.load();
   }
 
@@ -249,8 +276,23 @@ export class ApprovalsPage {
         this.requests.set(response.requests);
         this.pending.set(response.pending);
         this.selected.set(new Set());
+        this.openLinked();
       },
       error: (err) => this.error.set(err?.error?.error || 'Unable to load requests.'),
     });
+  }
+
+  private openLinked() {
+    if (this.linkedRequest == null) {
+      return;
+    }
+    const id = this.linkedRequest;
+    this.linkedRequest = null;
+    const item = this.requests().find((other) => other.id === id && (!this.kind() || other.kind === this.kind()));
+    if (item) {
+      this.opened.set(item);
+    } else {
+      this.error.set('This request is not in the current list.');
+    }
   }
 }

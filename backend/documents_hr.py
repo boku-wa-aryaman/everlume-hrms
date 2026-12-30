@@ -162,20 +162,142 @@ def policy_payload(row):
         "id": row["id"],
         "title": row["title"],
         "audience": row["department"] or "All employees",
+        "audienceDepartmentId": row["audience_department_id"],
         "version": row["version"],
         "effectiveDate": row["effective_date"].isoformat(),
         "status": row["status"],
     }
 
 
+def employee_department(cursor, employee_id):
+    cursor.execute("SELECT department_id FROM employees WHERE id = %s", (employee_id,))
+    return cursor.fetchone()["department_id"]
+
+
 def visible_policies(cursor, employee_id):
     """The version in force today of each policy meant for this employee."""
-    cursor.execute("SELECT department_id FROM employees WHERE id = %s", (employee_id,))
-    department = cursor.fetchone()["department_id"]
+    department = employee_department(cursor, employee_id)
     return [
         row for row in policy_list(cursor)
         if row["status"] == "Published" and row["audience_department_id"] in (None, department)
     ]
+
+
+def employee_policy_rows(cursor, employee_id):
+    """Every uploaded version of each policy meant for this employee."""
+    department = employee_department(cursor, employee_id)
+    return [row for row in policy_list(cursor) if row["audience_department_id"] in (None, department)]
+
+
+def employee_policy_groups(cursor, employee_id):
+    """Latest version of each policy, with earlier versions kept beside it."""
+    cursor.execute("SELECT title FROM handbook WHERE id = 1")
+    handbook = cursor.fetchone()
+    handbook_title = handbook["title"] if handbook else None
+    grouped = {}
+    for row in employee_policy_rows(cursor, employee_id):
+        if handbook_title and row["title"] == handbook_title:
+            continue
+        grouped.setdefault(row["title"], []).append(row)
+    policies = []
+    for versions in grouped.values():
+        versions.sort(key=lambda item: item["version"], reverse=True)
+        latest = policy_payload(versions[0])
+        latest["olderVersions"] = [policy_payload(item) for item in versions[1:]]
+        policies.append(latest)
+    policies.sort(key=lambda item: item["title"].lower())
+    return policies
+
+
+def rename_policy_family(cursor, old_title, new_title):
+    if old_title == new_title:
+        return None
+    cursor.execute("SELECT 1 FROM policies WHERE title = %s LIMIT 1", (new_title,))
+    if cursor.fetchone():
+        return "A policy with that name already exists."
+    cursor.execute("UPDATE policies SET title = %s WHERE title = %s", (new_title, old_title))
+    cursor.execute("UPDATE handbook SET title = %s WHERE id = 1 AND title = %s", (new_title, old_title))
+    return None
+
+
+def handbook_title(cursor):
+    cursor.execute("SELECT title FROM handbook WHERE id = 1")
+    row = cursor.fetchone()
+    return row["title"] if row else None
+
+
+def latest_handbook(cursor):
+    title = handbook_title(cursor)
+    if not title:
+        return None
+    return next((row for row in policy_list(cursor) if row["title"] == title), None)
+
+
+@documents_hr.get("/hr/handbook")
+@require_hr
+def hr_handbook():
+    with db_cursor() as cursor:
+        row = latest_handbook(cursor)
+    if not row:
+        return jsonify({"handbook": None})
+    return jsonify({"handbook": policy_payload(row)})
+
+
+@documents_hr.post("/hr/handbook")
+@require_hr
+def publish_handbook():
+    title = " ".join((request.form.get("title") or "").split())[:180]
+    name, content, problem = read_pdf(request.files.get("file"))
+    try:
+        effective = date.fromisoformat(request.form.get("effectiveDate") or "")
+    except ValueError:
+        return jsonify({"error": "Choose an effective date."}), 400
+    if problem:
+        return jsonify({"error": problem}), 400
+    with db_cursor(commit=True) as cursor:
+        current_title = handbook_title(cursor) or "Everlume Employee Policy Handbook"
+        title = title or current_title
+        lookup_title = current_title if title != current_title else title
+        cursor.execute(
+            "SELECT version, effective_date FROM policies WHERE title = %s ORDER BY version DESC FOR UPDATE",
+            (lookup_title,),
+        )
+        previous = cursor.fetchone()
+        if previous and effective < previous["effective_date"]:
+            return jsonify({"error": f"Version {previous['version']} takes effect on {previous['effective_date']:%d %b %Y}. "
+                                     "Choose that date or later."}), 400
+        if title != current_title:
+            problem = rename_policy_family(cursor, current_title, title)
+            if problem:
+                return jsonify({"error": problem}), 400
+        version = previous["version"] + 1 if previous else 1
+        stored = store_pdf(name, content)
+        cursor.execute(
+            """
+            INSERT INTO policies (title, audience_department_id, version, effective_date, stored_filename,
+              original_filename, published_by) VALUES (%s, NULL, %s, %s, %s, %s, %s)
+            """,
+            (title, version, effective, stored, name, g.session["employee_id"]),
+        )
+        cursor.execute("SELECT id FROM handbook WHERE id = 1")
+        if cursor.fetchone():
+            cursor.execute(
+                """
+                UPDATE handbook
+                SET title = %s, version_label = %s, effective_date = %s, stored_filename = %s, published = 1
+                WHERE id = 1
+                """,
+                (title, f"Version {version}", effective, stored),
+            )
+        else:
+            cursor.execute(
+                """
+                INSERT INTO handbook (id, title, version_label, effective_date, stored_filename, published)
+                VALUES (1, %s, %s, %s, %s, 1)
+                """,
+                (title, f"Version {version}", effective, stored),
+            )
+    return jsonify({"version": version}), 201
 
 
 @documents_hr.get("/hr/policies")
@@ -203,6 +325,10 @@ def publish_policy():
     if problem:
         return jsonify({"error": problem}), 400
     with db_cursor(commit=True) as cursor:
+        cursor.execute("SELECT title FROM handbook WHERE id = 1")
+        handbook = cursor.fetchone()
+        if handbook and title == handbook["title"]:
+            return jsonify({"error": "Upload the handbook from the handbook section."}), 400
         if audience:
             cursor.execute("SELECT 1 FROM departments WHERE id = %s", (audience,))
             if not cursor.fetchone():
@@ -234,19 +360,69 @@ def hr_policy_file(policy_id):
     return send_pdf(row and row["stored_filename"], row and row["original_filename"])
 
 
+@documents_hr.put("/hr/policies/<int:policy_id>")
+@require_hr
+def update_policy(policy_id):
+    title = " ".join((request.form.get("title") or "").split())[:180]
+    upload = request.files.get("file")
+    has_file = bool(upload and upload.filename)
+    if not title:
+        return jsonify({"error": "Enter a policy title."}), 400
+    name = content = None
+    if has_file:
+        name, content, problem = read_pdf(upload)
+        if problem:
+            return jsonify({"error": problem}), 400
+    with db_cursor(commit=True) as cursor:
+        cursor.execute("SELECT * FROM policies WHERE id = %s FOR UPDATE", (policy_id,))
+        selected = cursor.fetchone()
+        if not selected:
+            return jsonify({"error": "Policy not found."}), 404
+        current_handbook_title = handbook_title(cursor)
+        if current_handbook_title and selected["title"] == current_handbook_title:
+            return jsonify({"error": "Upload the handbook from the handbook section."}), 400
+        if current_handbook_title and title == current_handbook_title:
+            return jsonify({"error": "That name is reserved for the employee handbook."}), 400
+        if not has_file and title == selected["title"]:
+            return jsonify({"error": "Change the policy name or choose a new PDF."}), 400
+        problem = rename_policy_family(cursor, selected["title"], title)
+        if problem:
+            return jsonify({"error": problem}), 400
+        if not has_file:
+            return jsonify({"title": title, "version": selected["version"], "versioned": False})
+        cursor.execute(
+            "SELECT version, effective_date, audience_department_id FROM policies WHERE title = %s ORDER BY version DESC FOR UPDATE",
+            (title,),
+        )
+        previous = cursor.fetchone()
+        effective = date.today()
+        if previous and effective < previous["effective_date"]:
+            effective = previous["effective_date"]
+        version = previous["version"] + 1 if previous else 1
+        cursor.execute(
+            """
+            INSERT INTO policies (title, audience_department_id, version, effective_date, stored_filename,
+              original_filename, published_by) VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            (title, selected["audience_department_id"], version, effective, store_pdf(name, content), name,
+             g.session["employee_id"]),
+        )
+    return jsonify({"title": title, "version": version, "versioned": True})
+
+
 @documents_hr.get("/policies")
 @require_auth
 def my_policies():
     with db_cursor() as cursor:
-        rows = visible_policies(cursor, g.session["employee_id"])
-    return jsonify({"policies": [policy_payload(row) for row in rows]})
+        policies = employee_policy_groups(cursor, g.session["employee_id"])
+    return jsonify({"policies": policies})
 
 
 @documents_hr.get("/policies/<int:policy_id>/file")
 @require_auth
 def my_policy_file(policy_id):
     with db_cursor() as cursor:
-        row = next((item for item in visible_policies(cursor, g.session["employee_id"]) if item["id"] == policy_id), None)
+        row = next((item for item in employee_policy_rows(cursor, g.session["employee_id"]) if item["id"] == policy_id), None)
     return send_pdf(row and row["stored_filename"], row and row["original_filename"])
 
 

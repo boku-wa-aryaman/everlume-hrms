@@ -1,29 +1,22 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AttendanceService, Query, ShortfallRow, thisMonth } from '../../services/attendance.service';
 import { HrService } from '../../services/hr.service';
 import { QueryThread } from '../attendance-queries/query-thread';
+import { HrAttendanceTabs } from './hr-attendance-tabs';
 
 const keyOf = (row: ShortfallRow) => `${row.employeeId}:${row.weekStart}`;
 
 @Component({
   selector: 'app-hr-shortfall',
-  imports: [DatePipe, RouterLink, QueryThread],
+  imports: [DatePipe, RouterLink, QueryThread, HrAttendanceTabs],
   template: `
     <header class="head">
-      <h1>Attendance Shortfall</h1>
+      <h1>Employee Attendance</h1>
       <p>Finished weeks with fewer hours than required</p>
     </header>
-
-    <div class="tabs">
-      <button type="button" [class.active]="view() === 'short'" (click)="view.set('short')">
-        Shortfall ({{ rows().length }})
-      </button>
-      <button type="button" [class.active]="view() === 'queries'" (click)="view.set('queries')">
-        Queries{{ waiting() ? ' (' + waiting() + ' awaiting your reply)' : '' }}
-      </button>
-    </div>
+    <app-hr-attendance-tabs />
 
     @if (error()) {
       <p class="alert">{{ error() }}</p>
@@ -35,8 +28,21 @@ const keyOf = (row: ShortfallRow) => `${row.employeeId}:${row.weekStart}`;
       <p class="alert">{{ line }}</p>
     }
 
-    @if (view() === 'short') {
-      <div class="panel bar">
+    <div class="panel bar">
+      <input
+        type="search"
+        class="grow"
+        placeholder="Search name or employee ID"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+      @if (search()) {
+        <button type="button" class="btn btn-ghost" (click)="search.set('')">Clear</button>
+      }
+      <label>Month <input type="month" [value]="month()" (change)="chooseMonth($event)" /></label>
+    </div>
+
+    <div class="panel bar">
         <label class="check">
           <input type="checkbox" [checked]="allSelected()" [disabled]="!eligible().length" (change)="toggleAll()" />
           Select all
@@ -44,8 +50,6 @@ const keyOf = (row: ShortfallRow) => `${row.employeeId}:${row.weekStart}`;
         <button type="button" class="btn btn-primary" [disabled]="!chosen().length || busy()" (click)="send()">
           Send Mail ({{ chosen().length }})
         </button>
-        <span class="grow"></span>
-        <label>Month <input type="month" [value]="month()" (change)="chooseMonth($event)" /></label>
       </div>
       <section class="panel table-panel">
         <table>
@@ -53,7 +57,7 @@ const keyOf = (row: ShortfallRow) => `${row.employeeId}:${row.weekStart}`;
             <tr><th></th><th>Employee</th><th>Week</th><th>Hours</th><th>Attendance issue</th><th>Action</th></tr>
           </thead>
           <tbody>
-            @for (row of rows(); track key(row)) {
+            @for (row of visibleRows(); track key(row)) {
               <tr [class.selected]="selected().has(key(row))">
                 <td>
                   <input
@@ -91,36 +95,15 @@ const keyOf = (row: ShortfallRow) => `${row.employeeId}:${row.weekStart}`;
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="muted">No shortfall in finished weeks of this month.</td></tr>
-            }
-          </tbody>
-        </table>
-      </section>
-    } @else {
-      <section class="panel table-panel">
-        <table>
-          <thead><tr><th>Employee</th><th>Week of</th><th>Latest message</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            @for (query of queries(); track query.id) {
-              <tr class="clickable" (click)="opened.set(query)">
-                <td>{{ query.employeeName }}</td>
-                <td>{{ query.weekStart | date: 'd MMM y' }}</td>
-                <td>{{ query.messages.at(-1)?.body }}</td>
-                <td>
-                  {{ query.status }}
-                  @if (query.awaitingHr && query.status === 'Open') {
-                    <div class="warning">Awaiting your reply</div>
-                  }
+              <tr>
+                <td colspan="6" class="muted">
+                  {{ search() ? 'No shortfall for this employee in finished weeks of this month.' : 'No shortfall in finished weeks of this month.' }}
                 </td>
-                <td><button type="button" class="link">Open</button></td>
               </tr>
-            } @empty {
-              <tr><td colspan="5" class="muted">No queries yet.</td></tr>
             }
           </tbody>
         </table>
       </section>
-    }
 
     @if (opened(); as query) {
       <div class="modal-backdrop" (click)="opened.set(null)">
@@ -150,9 +133,11 @@ const keyOf = (row: ShortfallRow) => `${row.employeeId}:${row.weekStart}`;
 export class HrShortfallPage {
   private readonly api = inject(AttendanceService);
   private readonly hr = inject(HrService);
+  private readonly route = inject(ActivatedRoute);
+  private linkedRequest = Number(this.route.snapshot.queryParamMap.get('request')) || null;
 
   readonly month = signal(thisMonth());
-  readonly view = signal<'short' | 'queries'>('short');
+  readonly search = signal('');
   readonly rows = signal<ShortfallRow[]>([]);
   readonly queries = signal<Query[]>([]);
   readonly selected = signal<Set<string>>(new Set());
@@ -164,10 +149,10 @@ export class HrShortfallPage {
   readonly skipped = signal<string[]>([]);
   readonly key = keyOf;
 
-  readonly eligible = computed(() => this.rows().filter((row) => !row.isSelf && !row.remindedToday));
+  readonly visibleRows = computed(() => this.rows().filter((row) => this.matches(row.fullName, row.employeeCode)));
+  readonly eligible = computed(() => this.visibleRows().filter((row) => !row.isSelf && !row.remindedToday));
   readonly chosen = computed(() => this.eligible().filter((row) => this.selected().has(keyOf(row))));
   readonly allSelected = computed(() => !!this.eligible().length && this.chosen().length === this.eligible().length);
-  readonly waiting = computed(() => this.queries().filter((item) => item.awaitingHr && item.status === 'Open').length);
 
   constructor() {
     effect(() => {
@@ -183,6 +168,16 @@ export class HrShortfallPage {
       groups.set(issue.text, [...(groups.get(issue.text) ?? []), issue.label]);
     }
     return [...groups].map(([text, days]) => ({ text, days: days.join(', ') }));
+  }
+
+  onSearch(event: Event) {
+    this.search.set((event.target as HTMLInputElement).value.trim());
+    this.selected.set(new Set());
+  }
+
+  private matches(name: string, code = '') {
+    const text = this.search().toLowerCase();
+    return !text || name.toLowerCase().includes(text) || code.toLowerCase().includes(text);
   }
 
   chooseMonth(event: Event) {
@@ -267,6 +262,26 @@ export class HrShortfallPage {
       },
       error: (err) => this.error.set(err?.error?.error || 'Unable to load the shortfall list.'),
     });
-    this.api.allQueries(department).subscribe((response) => this.queries.set(response.queries));
+    this.api.allQueries(department).subscribe({
+      next: (response) => {
+        this.queries.set(response.queries);
+        this.openLinked();
+      },
+      error: (err) => this.error.set(err?.error?.error || 'Unable to load attendance queries.'),
+    });
+  }
+
+  private openLinked() {
+    if (this.linkedRequest == null) {
+      return;
+    }
+    const id = this.linkedRequest;
+    this.linkedRequest = null;
+    const query = this.queries().find((item) => item.id === id);
+    if (query) {
+      this.opened.set(query);
+    } else {
+      this.error.set('This attendance query is not in the current list.');
+    }
   }
 }

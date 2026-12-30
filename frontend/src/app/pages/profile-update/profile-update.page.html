@@ -23,7 +23,13 @@
   </div>
 
   @if (editing(); as item) {
-    <p class="note">You are editing pending request <strong>{{ item.referenceCode }}</strong>. Only one request per field can be pending.</p>
+    <div class="editing-note">
+      <p class="note">
+        You are editing pending request <strong>{{ item.referenceCode }}</strong>.
+        Choose a field above to send a new request instead.
+      </p>
+      <button type="button" class="btn btn-ghost" (click)="startNew()">New request</button>
+    </div>
   }
 
   <div class="split">
@@ -65,7 +71,9 @@
     @for (item of pendingRequests(); track item.id) {
       <div class="pending-row">
         <span>{{ item.referenceCode }} · {{ item.fieldLabel }}: {{ item.requestedValue }}</span>
-        <button type="button" class="btn btn-ghost" (click)="edit(item)">Edit</button>
+        <button type="button" class="btn btn-ghost" [disabled]="editing()?.id === item.id" (click)="edit(item)">
+          {{ editing()?.id === item.id ? 'Editing' : 'Edit' }}
+        </button>
       </div>
     }
   </section>

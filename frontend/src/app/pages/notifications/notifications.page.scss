@@ -124,3 +124,32 @@ tr.unread td {
   align-self: flex-start;
   margin-top: 8px;
 }
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.changes li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.changes s {
+  color: var(--muted);
+}
+
+.previous {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--line);
+  border-radius: 8px;
+  background: var(--ghost);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,190 @@
+<header class="head bar">
+  <div>
+    <h1>{{ formOpen() ? (editingId() ? 'Edit project' : 'Add project') : 'Projects' }}</h1>
+    <p>
+      {{
+        formOpen()
+          ? 'Enter the project details, departments, project manager, and employees.'
+          : 'Create projects and keep their departments, project manager, and employees up to date.'
+      }}
+    </p>
+  </div>
+  @if (!formOpen()) {
+    <button type="button" class="btn btn-primary" (click)="startCreate()">Add project</button>
+  }
+</header>
+
+@if (!formOpen()) {
+  <div class="tabs">
+    @for (item of views; track item.key) {
+      <button type="button" [class.active]="view() === item.key" (click)="show(item.key)">{{ item.label }}</button>
+    }
+  </div>
+}
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+@if (formOpen()) {
+  <section class="panel">
+    <h2>{{ editingId() ? 'Edit project' : 'Add project' }}</h2>
+    <div class="fields">
+      <label>
+        Name *
+        <input type="text" maxlength="120" [value]="draft().name" (input)="setField('name', $event)" />
+        @if (fields()['name']) { <span class="warning">{{ fields()['name'] }}</span> }
+      </label>
+      <label class="wide">
+        Description
+        <textarea rows="3" maxlength="1000" [value]="draft().description" (input)="setField('description', $event)"></textarea>
+      </label>
+      <label>
+        Start date *
+        <input type="date" [value]="draft().startDate" (input)="setField('startDate', $event)" />
+        @if (fields()['startDate']) { <span class="warning">{{ fields()['startDate'] }}</span> }
+      </label>
+      <label>
+        End date
+        <input type="date" [value]="draft().endDate" (input)="setField('endDate', $event)" />
+        @if (fields()['endDate']) { <span class="warning">{{ fields()['endDate'] }}</span> }
+      </label>
+    </div>
+
+    <div class="picker">
+      <strong>Departments *</strong>
+      <button type="button" class="btn btn-ghost" (click)="departmentOpen.set(!departmentOpen())">
+        {{ selectedDepartmentLabel() }}
+      </button>
+      @if (departmentOpen()) {
+        <div class="menu">
+          @for (item of options()?.departments ?? []; track item.id) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="draft().departmentIds.includes(item.id)"
+                (change)="toggleDepartment(item.id)"
+              />
+              {{ item.name }}
+            </label>
+          }
+        </div>
+      }
+      @if (fields()['departmentIds']) { <span class="warning">{{ fields()['departmentIds'] }}</span> }
+    </div>
+
+    <div class="people">
+      <strong>Project manager</strong>
+      <input
+        type="search"
+        placeholder="Search by name or department"
+        [value]="managerQuery()"
+        (input)="managerQuery.set(($any($event.target)).value)"
+      />
+      @if (selectedManager(); as manager) {
+        <div class="chosen">
+          <span class="chip">{{ manager.name }}</span>
+        </div>
+      }
+      <div class="people-list">
+        <label>
+          <input
+            type="radio"
+            name="projectManager"
+            [checked]="!draft().projectManagerId"
+            (change)="chooseManager(null)"
+          />
+          No project manager
+        </label>
+        @for (person of filteredManagers(); track person.id) {
+          <label>
+            <input
+              type="radio"
+              name="projectManager"
+              [checked]="draft().projectManagerId === person.id"
+              (change)="chooseManager(person.id)"
+            />
+            {{ person.name }} · {{ person.department || '—' }}
+          </label>
+        } @empty {
+          <p class="muted">No employees match.</p>
+        }
+      </div>
+      @if (fields()['projectManagerId']) { <span class="warning">{{ fields()['projectManagerId'] }}</span> }
+    </div>
+
+    <div class="people">
+      <strong>Employees</strong>
+      <input
+        type="search"
+        placeholder="Search by name or department"
+        [value]="employeeQuery()"
+        (input)="employeeQuery.set(($any($event.target)).value)"
+      />
+      @if (selectedEmployees().length) {
+        <div class="chosen">
+          @for (person of selectedEmployees(); track person.id) {
+            <span class="chip">{{ person.name }}</span>
+          }
+        </div>
+      }
+      <div class="people-list">
+        @for (person of filteredEmployees(); track person.id) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="draft().employeeIds.includes(person.id)"
+              (change)="toggleEmployee(person.id)"
+            />
+            {{ person.name }} · {{ person.department || '—' }}
+          </label>
+        } @empty {
+          <p class="muted">No employees match.</p>
+        }
+      </div>
+      @if (fields()['employeeIds']) { <span class="warning">{{ fields()['employeeIds'] }}</span> }
+    </div>
+
+    <div class="bar end">
+      <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Saving…' : 'Save project' }}
+      </button>
+    </div>
+  </section>
+}
+
+@if (!formOpen()) {
+<section class="panel table-panel">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th class="description">Description</th>
+        <th>Departments</th>
+        <th>Project manager</th>
+        <th>Employees</th>
+        <th>Start date</th>
+        <th>End date</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (project of projects(); track project.id) {
+        <tr>
+          <td>{{ project.name }}</td>
+          <td class="description"><app-project-description [text]="project.description" /></td>
+          <td>{{ departmentNames(project) }}</td>
+          <td>{{ project.projectManager?.fullName || '—' }}</td>
+          <td>{{ employeeNames(project) }}</td>
+          <td>{{ project.startDate | date: 'd MMM y' }}</td>
+          <td>{{ project.endDate ? (project.endDate | date: 'd MMM y') : '—' }}</td>
+          <td><button type="button" class="link" (click)="startEdit(project)">Edit</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="muted">{{ loading() ? 'Loading projects…' : 'No projects to show.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</section>
+}

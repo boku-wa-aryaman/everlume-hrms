@@ -204,7 +204,7 @@ def seed_handbook():
                 (index, title, body),
             )
 
-
+ 
 def seed_documents():
     with db_cursor(commit=True) as cursor:
         cursor.execute("SELECT id FROM employees WHERE official_email=%s", ("aditi.sharma@everlume.example",))

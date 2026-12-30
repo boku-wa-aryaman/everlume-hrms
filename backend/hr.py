@@ -7,7 +7,7 @@ from flask import Blueprint, g, jsonify, request, send_file
 
 from auth import require_hr
 from db import db_cursor
-from employees import apply_value
+from employees import apply_value, profile_information
 
 hr = Blueprint("hr", __name__, url_prefix="/api/hr")
 
@@ -260,17 +260,8 @@ def request_history(cursor, employee_id):
 @require_hr
 def employee_profile(employee_id):
     with db_cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT e.*, d.name AS department
-            FROM employees e
-            LEFT JOIN departments d ON d.id = e.department_id
-            WHERE e.id = %s
-            """,
-            (employee_id,),
-        )
-        row = cursor.fetchone()
-        if not row:
+        profile = profile_information(cursor, employee_id)
+        if not profile:
             return jsonify({"error": "Employee not found."}), 404
         requests = request_history(cursor, employee_id)
         cursor.execute(
@@ -282,61 +273,18 @@ def employee_profile(employee_id):
             (employee_id,),
         )
         documents = cursor.fetchall()
-        cursor.execute(
-            """
-            SELECT id, project_name, project_role, project_lead, start_date, end_date
-            FROM project_assignments WHERE employee_id = %s
-            ORDER BY start_date DESC
-            """,
-            (employee_id,),
-        )
-        projects = cursor.fetchall()
 
-    return jsonify(
+    profile["requests"] = requests
+    profile["documents"] = [
         {
-            "employee": {
-                "id": row["id"],
-                "employeeCode": row["employee_code"],
-                "fullName": row["full_name"],
-                "initials": row["initials"] or "".join(part[0] for part in row["full_name"].split()[:2]).upper(),
-                "fatherName": row["father_name"],
-                "address": row["residential_address"],
-                "officialEmail": row["official_email"],
-                "phone": row["contact_number"],
-                "emergencyContact": row["emergency_contact"],
-                "level": row["employee_level"],
-                "grade": row.get("employee_grade"),
-                "designation": row["designation"],
-                "department": row["department"],
-                "manager": " / ".join(name for name in (row["reporting_manager"], row.get("reporting_manager_2")) if name) or None,
-                "location": row["work_location"],
-                "joiningDate": iso(row["joining_date"]),
-                "status": row["employment_status"],
-            },
-            "requests": requests,
-            "documents": [
-                {
-                    "id": item["id"],
-                    "documentName": item["document_name"],
-                    "category": item["category_label"],
-                    "status": item["status"],
-                }
-                for item in documents
-            ],
-            "projects": [
-                {
-                    "id": item["id"],
-                    "name": item["project_name"],
-                    "role": item["project_role"],
-                    "lead": item["project_lead"],
-                    "startDate": iso(item["start_date"]),
-                    "endDate": iso(item["end_date"]),
-                    "status": "Completed" if item["end_date"] and item["end_date"] < date.today() else "Active",
-                }
-                for item in projects
-            ],
+            "id": item["id"],
+            "documentName": item["document_name"],
+            "category": item["category_label"],
+            "status": item["status"],
         }
-    )
+        for item in documents
+    ]
+    return jsonify(profile)
 
 
 @hr.get("/employees/<int:employee_id>/documents/<int:document_id>/file")

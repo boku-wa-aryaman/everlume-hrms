@@ -20,7 +20,6 @@
     </div>
     <div class="banner-actions">
       <a class="btn btn-primary" routerLink="/dashboard/request-update">Request update</a>
-      <a class="btn btn-ghost" routerLink="/leave">Apply Leave</a>
     </div>
   </section>
 
@@ -47,11 +46,22 @@
         <div><dt>Grade</dt><dd>{{ person.employeeGrade || '—' }}</dd></div>
         <div><dt>Designation</dt><dd>{{ person.designation }}</dd></div>
         <div><dt>Department</dt><dd>{{ person.department }}</dd></div>
+        <div><dt>Skip line manager</dt><dd>{{ person.skipLineManager || '—' }}</dd></div>
+        <div><dt>Reporting manager</dt><dd>{{ person.reportingManager || '—' }}</dd></div>
         <div><dt>Joining date / status</dt><dd>{{ person.joiningStatusLabel }}</dd></div>
         <div><dt>Work location / mode</dt><dd>{{ workLine(person) }}</dd></div>
       </dl>
       <div class="structure">
         <p>Reporting structure</p>
+        @if (person.skipLineManager) {
+          <div>
+            <span class="mini">{{ person.skipLineManager.slice(0, 2).toUpperCase() }}</span>
+            <span>
+              <strong>{{ person.skipLineManager }}</strong>
+              <small>Skip line manager</small>
+            </span>
+          </div>
+        }
         @for (manager of person.reportingManagers; track manager) {
           <div>
             <span class="mini">{{ manager.slice(0, 2).toUpperCase() }}</span>

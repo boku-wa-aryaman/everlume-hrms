@@ -93,7 +93,7 @@
 
 .day small {
   display: block;
-  color: var(--muted);
+  color: var(--day-muted);
 }
 
 .day.today {
@@ -111,26 +111,34 @@
 .day.absent,
 .day.weekly-off,
 .day.scheduled,
-.day.holiday {
-  color: #1c2430;
+.day.holiday,
+.legend-item.present,
+.legend-item.leave,
+.legend-item.wfh,
+.legend-item.missing-punch,
+.legend-item.absent,
+.legend-item.weekly-off,
+.legend-item.scheduled,
+.legend-item.holiday {
+  color: var(--day-ink);
 }
 
 .present,
-.legend-item.present { background: #dcfce7; }
+.legend-item.present { background-color: var(--day-present); }
 .leave,
-.legend-item.leave { background: #ede9fe; }
+.legend-item.leave { background-color: var(--day-leave); }
 .wfh,
-.legend-item.wfh { background: #dbeafe; }
+.legend-item.wfh { background-color: var(--day-wfh); }
 .missing-punch,
-.legend-item.missing-punch { background: #ffedd5; }
+.legend-item.missing-punch { background-color: var(--day-missing); }
 .absent,
-.legend-item.absent { background: #fee2e2; }
+.legend-item.absent { background-color: var(--day-absent); }
 .weekly-off,
-.legend-item.weekly-off { background: #e5e7eb; }
+.legend-item.weekly-off { background-color: var(--day-off); }
 .scheduled,
-.legend-item.scheduled { background: #f8fafc; }
+.legend-item.scheduled { background-color: var(--day-scheduled); }
 .holiday,
-.legend-item.holiday { background: #fce7f3; }
+.legend-item.holiday { background-color: var(--day-holiday); }
 
 .day.needs-punch,
 .legend-item.needs-punch {
@@ -141,18 +149,19 @@
   background: var(--card);
 }
 
-// Listed after the status colours so it replaces them.
+// Locked days keep the status colour. The hatch only marks that the day cannot be edited.
 .day.locked,
 .legend-item.locked {
-  background: repeating-linear-gradient(135deg, #cbd5e1 0 6px, #d8dfe8 6px 12px);
+  background-image: repeating-linear-gradient(135deg, var(--day-hatch) 0 6px, transparent 6px 12px);
+}
+
+.legend-item.locked {
+  background-color: var(--day-off);
+  color: var(--day-ink);
 }
 
 .day.locked {
-  border-color: #94a3b8;
-
-  small {
-    color: #475569;
-  }
+  border-color: color-mix(in srgb, var(--day-ink) 28%, var(--line));
 }
 
 .tag {

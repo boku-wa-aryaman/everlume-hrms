@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppNotification, NotificationRequestDetail } from '../../models';
 import { EmployeeService } from '../../services/employee.service';
 
@@ -12,6 +12,9 @@ import { EmployeeService } from '../../services/employee.service';
 })
 export class NotificationsPage implements OnInit {
   private readonly employees = inject(EmployeeService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  readonly portal = this.route.snapshot.data['portal'] === 'hr' ? 'hr' : 'employee';
   readonly notifications = signal<AppNotification[]>([]);
   readonly selected = signal<Set<string>>(new Set());
   readonly selectedRequest = signal<NotificationRequestDetail | null>(null);
@@ -29,7 +32,7 @@ export class NotificationsPage implements OnInit {
   }
 
   load() {
-    this.employees.listNotifications().subscribe({
+    this.employees.listNotifications(this.portal).subscribe({
       next: (response) => {
         this.notifications.set(response.notifications);
         this.unread.set(response.unread);
@@ -96,6 +99,14 @@ export class NotificationsPage implements OnInit {
         this.error.set(err?.error?.error || 'Unable to open this request.');
       },
     });
+  }
+
+  goToRequest() {
+    const link = this.selectedRequest()?.reviewLink;
+    if (!link) {
+      return;
+    }
+    void this.router.navigate([link.path], { queryParams: link.queryParams });
   }
 
   closeDetail() {

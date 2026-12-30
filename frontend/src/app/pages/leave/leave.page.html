@@ -2,10 +2,6 @@
   <h1>Leave</h1>
   <p>Apply for leave and review your requests.</p>
 </header>
-@if (auth.canApprove()) {
-  <p class="approve-link"><a class="btn btn-primary" routerLink="/approvals">Approve requests</a></p>
-}
-
 @if (balances(); as balance) {
   <section class="balance-grid">
     <article class="balance-card">
@@ -44,6 +40,17 @@
   >
     Leave requests
   </button>
+  @if (auth.canApprove()) {
+    <button
+      type="button"
+      role="tab"
+      [class.active]="activeTab() === 'approve'"
+      [attr.aria-selected]="activeTab() === 'approve'"
+      (click)="showTab('approve')"
+    >
+      Approve leaves
+    </button>
+  }
 </div>
 
 @if (error()) {
@@ -56,12 +63,15 @@
 @if (activeTab() === 'apply') {
   <form class="card" (ngSubmit)="submit()">
     <h2>Apply Leave</h2>
-    <p class="note">Add one or more requests, then send them together. Fixed holidays cannot be claimed as leave. Pending or approved Casual and Earned Leave reduce this year's balance.</p>
+    <p class="note">Add one or more requests, then send them together. Fixed holidays cannot be claimed as leave. Pending or approved Casual and Earned Leave reduce this year's balance. Leave dated in a later year can be earned leave or leave without pay. Earned leave uses this year's earned leave balance rather than next year's carried-forward balance.</p>
+    @if (isFutureYearLeave()) {
+      <p class="note">This request is in a later year, so earned leave and leave without pay are available. Earned leave is taken from this year's earned leave balance.</p>
+    }
 
     <div class="field">
       <label for="leaveTypeKey">Type of leave</label>
       <select id="leaveTypeKey" name="leaveTypeKey" [(ngModel)]="leaveTypeKey" (ngModelChange)="onLeaveTypeChange()">
-        @for (option of leaveTypes(); track option.key) {
+        @for (option of availableLeaveTypes(); track option.key) {
           <option [value]="option.key">{{ option.label }}</option>
         }
       </select>
@@ -154,6 +164,13 @@
       </button>
     </div>
   </form>
+} @else if (activeTab() === 'approve') {
+  <app-approvals-page
+    [embedded]="true"
+    fixedKind="leave"
+    [linkedRequest]="approveRequest()"
+    [initialStatus]="approveStatus()"
+  />
 } @else {
   <div class="table-wrap">
     <table>

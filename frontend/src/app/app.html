@@ -1,9 +1,4 @@
 <div class="app-root">
-  <nav class="page-nav" aria-label="Page navigation">
-    <button type="button" (click)="go(-1)" [disabled]="!canGoBack()" aria-label="Previous page">←</button>
-    <span>{{ currentLabel() }}</span>
-    <button type="button" (click)="go(1)" [disabled]="!canGoForward()" aria-label="Next page">→</button>
-  </nav>
   <router-outlet />
   <app-change-password />
 </div>

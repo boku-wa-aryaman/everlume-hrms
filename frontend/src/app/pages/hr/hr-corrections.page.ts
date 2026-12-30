@@ -1,16 +1,20 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ApprovalRequest, ApprovalsService } from '../../services/approvals.service';
 import { HrService } from '../../services/hr.service';
+import { HrAttendanceTabs } from './hr-attendance-tabs';
 
 const keyOf = (item: ApprovalRequest) => `${item.kind}:${item.id}`;
 
 @Component({
   selector: 'app-hr-corrections',
+  imports: [HrAttendanceTabs],
   template: `
     <header class="head">
-      <h1>Attendance corrections</h1>
+      <h1>Employee Attendance</h1>
       <p>{{ pending() }} correction(s) waiting for HR. Approving writes the requested punches.</p>
     </header>
+    <app-hr-attendance-tabs />
 
     @if (error()) {
       <p class="alert">{{ error() }}</p>
@@ -125,13 +129,15 @@ const keyOf = (item: ApprovalRequest) => `${item.kind}:${item.id}`;
 export class HrCorrectionsPage {
   private readonly api = inject(ApprovalsService);
   private readonly hr = inject(HrService);
+  private readonly route = inject(ActivatedRoute);
+  private linkedRequest = Number(this.route.snapshot.queryParamMap.get('request')) || null;
 
   readonly requests = signal<ApprovalRequest[]>([]);
   readonly pending = signal(0);
   readonly selected = signal<Set<string>>(new Set());
   readonly opened = signal<ApprovalRequest | null>(null);
   readonly bulk = signal<'Approved' | 'Rejected' | null>(null);
-  readonly status = signal('Pending');
+  readonly status = signal(this.route.snapshot.queryParamMap.get('status') ?? 'Pending');
   readonly search = signal('');
   readonly busy = signal(false);
   readonly error = signal('');
@@ -202,12 +208,27 @@ export class HrCorrectionsPage {
     });
   }
 
+  private openLinked() {
+    if (this.linkedRequest == null) {
+      return;
+    }
+    const id = this.linkedRequest;
+    this.linkedRequest = null;
+    const item = this.requests().find((other) => other.id === id);
+    if (item) {
+      this.opened.set(item);
+    } else {
+      this.error.set('This correction is not in the current list.');
+    }
+  }
+
   private load() {
     this.api.corrections(this.status(), this.search(), this.hr.departmentId()).subscribe({
       next: (response) => {
         this.requests.set(response.requests);
         this.pending.set(response.pending);
         this.selected.set(new Set());
+        this.openLinked();
       },
       error: (err) => this.error.set(err?.error?.error || 'Unable to load corrections.'),
     });

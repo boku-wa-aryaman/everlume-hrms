@@ -177,8 +177,7 @@ dt {
 
 .path-board {
   position: relative;
-  min-height: 248px;
-  padding: 42px 8px 8px;
+  padding: 0 8px 8px;
   overflow: hidden;
 }
 
@@ -226,8 +225,7 @@ dt {
   align-items: flex-end;
   justify-content: stretch;
   gap: 0;
-  min-height: 198px;
-  padding: 0 6px;
+  padding: 42px 6px 0;
 }
 
 .step {
@@ -235,7 +233,7 @@ dt {
   flex: 1 1 0;
   min-width: 0;
   margin-left: -8px;
-  height: calc(108px + (var(--step) * 8px));
+  height: calc(var(--base, 150px) + (var(--step) * var(--gap, 18px)));
   border: 0;
   border-radius: 12px 12px 8px 8px;
   padding: 28px 6px 10px;
@@ -271,6 +269,10 @@ dt {
   background: linear-gradient(180deg, #2a4d8d, #1a3468);
 }
 
+.step.walkway {
+  z-index: 20;
+}
+
 .step.current {
   background: linear-gradient(180deg, #ff9a5c, #ff6a2b);
   color: #fff;
@@ -300,14 +302,15 @@ dt {
 
 .path-dot {
   position: absolute;
-  top: -18px;
+  top: calc(-1 * max(18px, var(--gap, 18px) * 0.6 + 12px));
   width: 10px;
   height: 10px;
 }
 
 .here-flag {
   position: absolute;
-  top: -46px;
+  bottom: calc(100% + 64px);
+  pointer-events: none;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -320,6 +323,10 @@ dt {
   font-weight: 700;
   white-space: nowrap;
   z-index: 3;
+}
+
+app-career-walker.sitting + .here-flag {
+  transform: translateY(calc(var(--room) * 0.2));
 }
 
 .here-pin {
@@ -556,6 +563,156 @@ tr.current td {
   cursor: pointer;
 }
 
+.step:hover {
+  filter: brightness(1.08);
+}
+
+.hover-details {
+  position: fixed;
+  z-index: 60;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 18px 48px rgb(15 25 45 / 28%);
+  pointer-events: none;
+  animation: hover-in 0.14s ease-out;
+}
+
+.hover-details.pinned {
+  pointer-events: auto;
+}
+
+.hover-details .details-grid {
+  margin-top: 0;
+  grid-template-columns: 220px minmax(0, 1fr) 250px;
+  gap: 10px;
+}
+
+.hover-details .levels-card,
+.hover-details .grades-card,
+.hover-details .current-card {
+  padding: 12px;
+  box-shadow: none;
+}
+
+.hover-details th,
+.hover-details td {
+  padding: 7px 6px;
+  font-size: 13px;
+}
+
+.hover-details .current-card dl {
+  gap: 8px;
+}
+
+.hover-details .current-card dl > div {
+  padding-bottom: 6px;
+}
+
+tr.hovered:not(.current) td {
+  background: color-mix(in srgb, var(--blue) 12%, var(--card));
+}
+
+@keyframes hover-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.walker-toggle,
+.walker-actions button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ghost);
+  color: var(--text);
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.walker-toggle {
+  margin-top: 16px;
+  width: 100%;
+}
+
+.walker-settings {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.walker-settings label {
+  display: grid;
+  gap: 2px;
+}
+
+.walker-settings input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: #ff7a3d;
+}
+
+.face-preview {
+  justify-self: center;
+  width: 72px;
+  height: 72px;
+  border: 4px solid #f4f4f2;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+  background: var(--ghost);
+}
+
+.face-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatches button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 20%);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatches button.active {
+  outline: 2px solid #ff7a3d;
+  outline-offset: 2px;
+}
+
+.swatches input[type='color'] {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.walker-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.walker-actions button {
+  flex: 1;
+  font-size: 12px;
+}
+
 :host-context([data-theme='dark']) .position-badge,
 :host-context([data-theme='dark']) .chips span:first-child,
 :host-context([data-theme='dark']) .grade-chip,
@@ -585,6 +742,32 @@ tr.current td {
     grid-template-columns: 1fr;
   }
 
+  .hover-details .details-grid {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+
+  .hover-details .levels-card {
+    grid-column: 1 / -1;
+  }
+
+  .hover-details .level-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 6px;
+  }
+
+  .hover-details .level-list button {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 4px 6px;
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .hover-details .level-icon,
+  .hover-details .level-arrow {
+    display: none;
+  }
+
   .steps {
     overflow-x: auto;
     padding-bottom: 8px;
@@ -596,6 +779,51 @@ tr.current td {
 }
 
 @media (max-width: 760px) {
+  .hover-details {
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    padding: 6px;
+  }
+
+  .hover-details .details-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .hover-details .levels-card,
+  .hover-details .grades-card,
+  .hover-details .current-card {
+    padding: 8px;
+  }
+
+  .hover-details h2 {
+    font-size: 13px;
+  }
+
+  .hover-details header {
+    margin-bottom: 6px;
+  }
+
+  .hover-details .grades-card p,
+  .hover-details thead,
+  .hover-details td:last-child {
+    display: none;
+  }
+
+  .hover-details td {
+    padding: 4px;
+    font-size: 11px;
+  }
+
+  .hover-details td:first-child {
+    width: 36px;
+  }
+
+  .hover-details .current-card dl {
+    grid-template-columns: 1fr 1fr;
+    font-size: 12px;
+  }
+
   .level-pills {
     grid-template-columns: 1fr 1fr;
   }

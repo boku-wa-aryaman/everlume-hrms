@@ -9,10 +9,6 @@
   }
 </header>
 
-@if (inHr) {
-  <app-hr-doc-tabs />
-}
-
 <div class="doc-tabs">
   <a [routerLink]="base" [class.active]="view() === 'list'">All Documents</a>
   <a [routerLink]="base + '/upload'" [class.active]="view() === 'upload' || view() === 'sent'">Upload Document</a>
@@ -141,17 +137,7 @@
 }
 
 @if (view() === 'policies') {
-  @if (otherPolicies().length) {
-    <section class="card">
-      <h3>Policies for you</h3>
-      @for (policy of otherPolicies(); track policy.id) {
-        <p>
-          {{ policy.title }} · version {{ policy.version }}
-          <button type="button" class="action-link" (click)="openPolicy(policy)">View</button>
-        </p>
-      }
-    </section>
-  }
+  <div class="policies-view">
   @if (handbook(); as book) {
     <section class="handbook-head card">
       <div>
@@ -175,6 +161,8 @@
           >
             {{ chapter.title }}
           </button>
+        } @empty {
+          <p class="note">Open the handbook to read its contents.</p>
         }
       </div>
       <div class="card">
@@ -187,6 +175,9 @@
             }
           </ul>
           <p class="note">Read the published handbook for the actual policy terms.</p>
+        } @else {
+          <h3>Handbook contents</h3>
+          <p class="note">Open the handbook to read the published policy terms.</p>
         }
       </div>
     </section>
@@ -200,6 +191,33 @@
       </section>
     }
   }
+  @if (otherPolicies().length) {
+    <section class="card policies-card">
+      <h3>Policies for you</h3>
+      @for (policy of otherPolicies(); track policy.id) {
+        <div class="policy-block">
+          <p>
+            {{ policy.title }} · version {{ policy.version }}
+            <button type="button" class="action-link" (click)="openPolicy(policy)">View</button>
+            @if (policy.olderVersions?.length) {
+              <button type="button" class="action-link" (click)="toggleOlder(policy.title)">
+                {{ olderOpen() === policy.title ? 'Hide old versions' : 'See old versions' }}
+              </button>
+            }
+          </p>
+          @if (olderOpen() === policy.title) {
+            @for (older of policy.olderVersions ?? []; track older.id) {
+              <p class="note">
+                Version {{ older.version }} · {{ older.effectiveDate }}
+                <button type="button" class="action-link" (click)="openPolicy(older)">View</button>
+              </p>
+            }
+          }
+        </div>
+      }
+    </section>
+  }
+  </div>
 }
 
 @if (statusDocument(); as item) {

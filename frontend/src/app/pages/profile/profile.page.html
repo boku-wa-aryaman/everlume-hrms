@@ -1,0 +1,19 @@
+<header class="page-head">
+  <h1>Employee 360° Profile</h1>
+  <p>Your personal, employment, and project details.</p>
+</header>
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+@if (profile(); as data) {
+  <section class="banner">
+    <h2>{{ data.employee.fullName }} / {{ data.employee.employeeCode }}</h2>
+    <p>
+      {{ data.employee.designation || '—' }} · {{ data.employee.department || '—' }} · Joined
+      {{ data.employee.joiningDate ? (data.employee.joiningDate | date: 'd MMM y') : '—' }}
+    </p>
+  </section>
+  <app-profile-information [profile]="data" [requestUpdate]="true" />
+}

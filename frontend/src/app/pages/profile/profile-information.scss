@@ -1,0 +1,71 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tabs button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button.active {
+  background: var(--teal);
+  color: #fff;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.card h2,
+.empty {
+  margin: 0;
+}
+
+.card h2 {
+  font-size: 16px;
+}
+
+.card header a {
+  text-decoration: none;
+}
+
+dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+dt,
+.empty {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+}

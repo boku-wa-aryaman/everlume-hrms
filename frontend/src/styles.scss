@@ -16,6 +16,17 @@
   --table-head: #f7f4f1;
   --shadow: 0 12px 30px rgba(28, 36, 48, 0.06);
   --header: #ffffff;
+  --day-present: #dcfce7;
+  --day-leave: #ede9fe;
+  --day-wfh: #dbeafe;
+  --day-missing: #ffedd5;
+  --day-absent: #fee2e2;
+  --day-off: #e5e7eb;
+  --day-scheduled: #f8fafc;
+  --day-holiday: #fce7f3;
+  --day-ink: #1c2430;
+  --day-muted: #5c6775;
+  --day-hatch: rgba(28, 36, 48, 0.1);
 }
 
 :root[data-theme='dark'] {
@@ -35,6 +46,17 @@
   --table-head: #222a38;
   --shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
   --header: #12161e;
+  --day-present: #1b3d2c;
+  --day-leave: #2c2644;
+  --day-wfh: #1c314c;
+  --day-missing: #3d2c18;
+  --day-absent: #3d2224;
+  --day-off: #2a3140;
+  --day-scheduled: #1c2330;
+  --day-holiday: #3d2434;
+  --day-ink: #eef2f7;
+  --day-muted: #c5d0dc;
+  --day-hatch: rgba(238, 242, 247, 0.12);
 }
 
 * {
@@ -66,44 +88,6 @@ a {
 
 .app-root {
   min-height: 100vh;
-}
-
-.page-nav {
-  position: fixed;
-  right: 16px;
-  top: 86px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-
-.page-nav span {
-  padding: 0 8px;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.page-nav button {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.page-nav button:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 .btn {

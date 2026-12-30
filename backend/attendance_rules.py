@@ -27,6 +27,8 @@ def months_accrued(joining_date, today, year=None):
 
 def used_leave(employee_id, year):
     used = {"casual": 0.0, "earned": 0.0}
+    year_start = date(year, 1, 1)
+    year_end = date(year, 12, 31)
     with db_cursor() as cursor:
         cursor.execute(
             """
@@ -35,14 +37,40 @@ def used_leave(employee_id, year):
             WHERE employee_id = %s
               AND leave_type_key IN ('casual', 'earned')
               AND status IN ('Pending', 'Approved')
-              AND start_date BETWEEN %s AND %s
+              AND (
+                (leave_type_key = 'casual' AND start_date BETWEEN %s AND %s)
+                OR (
+                  leave_type_key = 'earned'
+                  AND (
+                    (start_date BETWEEN %s AND %s AND YEAR(created_at) >= %s)
+                    OR (YEAR(created_at) = %s AND YEAR(start_date) > %s)
+                  )
+                )
+              )
             GROUP BY leave_type_key
             """,
-            (employee_id, date(year, 1, 1), date(year, 12, 31)),
+            (employee_id, year_start, year_end, year_start, year_end, year, year, year),
         )
         for row in cursor.fetchall():
             used[row["leave_type_key"]] = float(row["used_days"])
     return used
+
+
+def balance_year_for_leave(start, today=None):
+    """Future-year leave is charged to the current year's balance."""
+    today = today or date.today()
+    return today.year if start.year > today.year else start.year
+
+
+def future_year_leave_error(leave_type_key, start, today=None):
+    """Later-year leave can be earned leave or leave without pay."""
+    today = today or date.today()
+    if start.year > today.year and leave_type_key not in ("earned", "lwp"):
+        return (
+            f"Leave in {start.year} can only be earned leave or leave without pay. "
+            "Earned leave uses this year's earned leave balance."
+        )
+    return None
 
 
 def carried_earned(remaining):

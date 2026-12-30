@@ -1,0 +1,57 @@
+<header class="page-head">
+  <h1>Projects</h1>
+  <p>Company projects, including the ones you are working on.</p>
+</header>
+
+<div class="tabs" role="tablist">
+  @for (item of views; track item.key) {
+    <button
+      type="button"
+      role="tab"
+      [class.active]="view() === item.key"
+      [attr.aria-selected]="view() === item.key"
+      (click)="show(item.key)"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+<section class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th class="description">Description</th>
+        <th>Departments</th>
+        @if (view() !== 'all') {
+          <th>Project manager</th>
+        }
+        <th>Start date</th>
+        <th>End date</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (project of projects(); track project.id) {
+        <tr>
+          <td>{{ project.name }}</td>
+          <td class="description"><app-project-description [text]="project.description" /></td>
+          <td>{{ departmentNames(project) }}</td>
+          @if (view() !== 'all') {
+            <td>{{ project.projectManager?.fullName || '—' }}</td>
+          }
+          <td>{{ project.startDate | date: 'd MMM y' }}</td>
+          <td>{{ project.endDate ? (project.endDate | date: 'd MMM y') : '—' }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td [attr.colspan]="view() === 'all' ? 5 : 6" class="empty">{{ loading() ? 'Loading projects…' : 'No projects to show.' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

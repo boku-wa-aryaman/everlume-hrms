@@ -1,6 +1,9 @@
 <header class="page-head">
   <h1>Notifications</h1>
-  <p>Track request references and review status. {{ unread() }} unread.</p>
+  <p>
+    {{ portal === 'hr' ? 'Requests waiting for HR review.' : 'Track request references and review status.' }}
+    {{ unread() }} unread.
+  </p>
 </header>
 
 @if (error()) {
@@ -14,8 +17,42 @@
     <p class="detail-date">{{ request.createdAt | date: 'd MMM y, h:mm a' }}</p>
     <p>Status: {{ request.status }}</p>
     <p>{{ request.body }}</p>
+    @if (request.details?.length) {
+      <ul class="changes">
+        @for (detail of request.details; track detail.label) {
+          <li>
+            <strong>{{ detail.label }}</strong>
+            <span>{{ detail.value }}</span>
+          </li>
+        }
+      </ul>
+    }
+    @if (request.changes?.length) {
+      <ul class="changes">
+        @for (change of request.changes; track change.label) {
+          <li>
+            <strong>{{ change.label }}</strong>
+            @if (change.before) {
+              <span><s>{{ change.before }}</s> → {{ change.after }}</span>
+            } @else {
+              <span>{{ change.after }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (request.previous; as previous) {
+      <div class="previous">
+        <p class="detail-kicker">Previous notification · {{ previous.createdAt | date: 'd MMM y, h:mm a' }}</p>
+        <strong>{{ previous.title }}</strong>
+        <p>{{ previous.body }}</p>
+      </div>
+    }
     @if (request.requestType === 'attendancequery') {
       <a class="btn btn-primary" routerLink="/attendance/queries">Reply to HR</a>
+    }
+    @if (request.reviewLink) {
+      <button type="button" class="btn btn-primary" (click)="goToRequest()">Go to request</button>
     }
     <button type="button" class="btn btn-ghost" (click)="closeDetail()">Back to notifications</button>
   </section>

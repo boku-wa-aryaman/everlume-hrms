@@ -35,9 +35,11 @@ export interface Policy {
   id: number;
   title: string;
   audience: string;
+  audienceDepartmentId: number | null;
   version: number;
   effectiveDate: string;
   status: string;
+  olderVersions?: Policy[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -71,12 +73,24 @@ export class HrDocumentsService {
     );
   }
 
+  handbook() {
+    return this.http.get<{ handbook: Policy | null }>('/api/hr/handbook');
+  }
+
+  publishHandbook(form: FormData) {
+    return this.http.post<{ version: number }>('/api/hr/handbook', form);
+  }
+
   policies() {
     return this.http.get<{ policies: Policy[]; departments: { id: number; name: string }[] }>('/api/hr/policies');
   }
 
   publish(form: FormData) {
     return this.http.post<{ version: number }>('/api/hr/policies', form);
+  }
+
+  updatePolicy(id: number, form: FormData) {
+    return this.http.put<{ title: string; version: number; versioned: boolean }>(`/api/hr/policies/${id}`, form);
   }
 
   policyFile(id: number) {

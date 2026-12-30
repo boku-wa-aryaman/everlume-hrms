@@ -21,14 +21,24 @@ from attendance_rules import (
     find_leave_for_day,
     find_wfh_for_day,
     approved_full_day_leave,
+    balance_year_for_leave,
+    future_year_leave_error,
 )
 from auth import ACTIVE_STATUSES, hr_access, require_auth, utcnow
 from db import db_cursor
 from documents_hr import current_handbook, documents_hr, policy_notifications, send_pdf
-from employees import apply_due_employee_changes, change_notifications, employees
+from employees import (
+    apply_due_employee_changes,
+    change_notifications,
+    employees,
+    ensure_skip_line_manager,
+    profile_information,
+)
 from setup_career import load_career
 from approvals import approvals, is_ceo
 from hr import EDITABLE_COLUMNS, hr
+from projects import projects
+from review_notifications import HR_TYPES, REVIEW_TYPES, hr_notifications, manager_notifications
 from uploads_util import read_pdf, store_pdf
 
 load_dotenv()
@@ -40,6 +50,7 @@ app.register_blueprint(employees)
 app.register_blueprint(attendance)
 app.register_blueprint(documents_hr)
 app.register_blueprint(approvals)
+app.register_blueprint(projects)
 CORS(app, origins=[os.getenv("CORS_ORIGIN", "http://localhost:4200")], supports_credentials=True)
 
 UPLOAD_FOLDER = Path(__file__).resolve().parent / os.getenv("UPLOAD_FOLDER", "uploads")
@@ -96,6 +107,7 @@ def employee_payload(row):
         "employmentStatus": row["employment_status"],
         "reportingManager": " / ".join(name for name in (row["reporting_manager"], row.get("reporting_manager_2")) if name) or None,
         "reportingManagers": [name for name in (row["reporting_manager"], row.get("reporting_manager_2")) if name],
+        "skipLineManager": row.get("skip_line_manager"),
         "directReports": reports,
         "workLocation": row["work_location"],
         "workMode": row.get("work_mode"),
@@ -149,6 +161,7 @@ def direct_reports(employee_id):
 
 
 def fetch_employee(employee_id):
+    ensure_skip_line_manager()
     with db_cursor() as cursor:
         cursor.execute(
             """
@@ -302,6 +315,16 @@ def employee_me():
     return jsonify({"employee": employee_payload(employee), "fields": PROFILE_FIELDS})
 
 
+@app.get("/api/employees/me/profile")
+@require_auth
+def employee_profile_360():
+    with db_cursor() as cursor:
+        profile = profile_information(cursor, g.session["employee_id"])
+    if not profile:
+        return jsonify({"error": "Employee record not found."}), 404
+    return jsonify(profile)
+
+
 def photo_kind(data):
     if data.startswith(b"\xff\xd8\xff"):
         return "jpg", "image/jpeg"
@@ -391,16 +414,8 @@ def create_profile_update_request():
     employee_id = g.session["employee_id"]
     reference = f"PUR-{utcnow().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
     with db_cursor(commit=True) as cursor:
-        # Locking the employee row stops two quick clicks from both passing the check below.
-        cursor.execute(f"SELECT {field_key} AS value FROM employees WHERE id = %s FOR UPDATE", (employee_id,))
+        cursor.execute(f"SELECT {field_key} AS value FROM employees WHERE id = %s", (employee_id,))
         current_value = cursor.fetchone()["value"]
-        cursor.execute(
-            "SELECT reference_code FROM profile_update_requests WHERE employee_id = %s AND field_key = %s AND status = 'Pending'",
-            (employee_id, field_key),
-        )
-        existing = cursor.fetchone()
-        if existing:
-            return jsonify({"error": f"{existing['reference_code']} is already pending for this field. Edit that request instead."}), 409
         cursor.execute(
             """
             INSERT INTO profile_update_requests (
@@ -441,9 +456,10 @@ def edit_profile_update_request(request_id):
         return jsonify({"error": error}), 400
 
     employee_id = g.session["employee_id"]
+    ensure_profile_edits_table()
     with db_cursor(commit=True) as cursor:
         cursor.execute(
-            "SELECT reference_code, field_key, status FROM profile_update_requests WHERE id = %s AND employee_id = %s FOR UPDATE",
+            "SELECT * FROM profile_update_requests WHERE id = %s AND employee_id = %s FOR UPDATE",
             (request_id, employee_id),
         )
         item = cursor.fetchone()
@@ -451,17 +467,43 @@ def edit_profile_update_request(request_id):
             return jsonify({"error": "Request not found."}), 404
         if item["status"] != "Pending":
             return jsonify({"error": f"This request is already {item['status'].lower()} and can no longer be edited."}), 409
+        if requested_value == item["requested_value"] and reason == item["reason"] and not stored_name:
+            return jsonify({"error": "Change the requested value, reason or document before updating."}), 400
+
+        cursor.execute(
+            "SELECT * FROM profile_update_edits WHERE request_id = %s ORDER BY id DESC LIMIT 1",
+            (request_id,),
+        )
+        last_edit = cursor.fetchone()
+        if last_edit:
+            previous_title = PROFILE_EDIT_TITLE
+            previous_body = profile_edit_body(last_edit, item["field_label"])
+            previous_at = last_edit["created_at"]
+        else:
+            previous_title = profile_notification_title(item)
+            previous_body = profile_notification_body(item)
+            previous_at = item["updated_at"] or item["created_at"]
+        cursor.execute(
+            """
+            INSERT INTO profile_update_edits (
+              request_id, employee_id, previous_title, previous_body, previous_at,
+              previous_value, new_value, previous_reason, new_reason, document_changed
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (request_id, employee_id, previous_title, previous_body, previous_at,
+             item["requested_value"], requested_value, item["reason"], reason, 1 if stored_name else 0),
+        )
+        # The original notification keeps its title and body. updated_at still marks a new version for HR.
         cursor.execute(
             f"""
             UPDATE profile_update_requests
             SET requested_value = %s, reason = %s,
                 supporting_document = COALESCE(%s, supporting_document),
                 current_value = (SELECT {field_key} FROM employees WHERE id = %s),
-                title = 'Profile update edited', body = %s, updated_at = NOW(6)
+                updated_at = NOW(6)
             WHERE id = %s
             """,
-            (requested_value, reason, stored_name, employee_id,
-             f"Your {PROFILE_FIELDS[field_key]} request was edited and is pending HR review.", request_id),
+            (requested_value, reason, stored_name, employee_id, request_id),
         )
     return jsonify(
         {
@@ -583,15 +625,130 @@ def profile_notification_body(row):
     return row["body"] or "The request was submitted to HR. The verified profile stays unchanged until approval."
 
 
+PROFILE_EDIT_TITLE = "Profile update edited"
+_profile_edits_ready = False
+
+
+def ensure_profile_edits_table():
+    global _profile_edits_ready
+    if _profile_edits_ready:
+        return
+    with db_cursor(commit=True) as cursor:
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS profile_update_edits (
+              id INT AUTO_INCREMENT PRIMARY KEY,
+              request_id INT NOT NULL,
+              employee_id INT NOT NULL,
+              previous_title VARCHAR(100) NOT NULL,
+              previous_body TEXT NOT NULL,
+              previous_at DATETIME(6) NOT NULL,
+              previous_value TEXT NOT NULL,
+              new_value TEXT NOT NULL,
+              previous_reason VARCHAR(500) NOT NULL,
+              new_reason VARCHAR(500) NOT NULL,
+              document_changed TINYINT(1) NOT NULL DEFAULT 0,
+              created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+              CONSTRAINT fk_profile_edits_request
+                FOREIGN KEY (request_id) REFERENCES profile_update_requests(id)
+                ON DELETE CASCADE
+            )
+            """
+        )
+    _profile_edits_ready = True
+
+
+def profile_edit_changes(edit):
+    changes = []
+    if edit["previous_value"] != edit["new_value"]:
+        changes.append({"label": "Requested value", "before": edit["previous_value"], "after": edit["new_value"]})
+    if edit["previous_reason"] != edit["new_reason"]:
+        changes.append({"label": "Reason", "before": edit["previous_reason"], "after": edit["new_reason"]})
+    if edit["document_changed"]:
+        changes.append({"label": "Supporting document", "before": "", "after": "A new document was attached."})
+    return changes
+
+
+def profile_edit_body(edit, field_label):
+    parts = [f"Your {field_label} request was edited and sent back for HR review."]
+    for change in profile_edit_changes(edit):
+        if change["before"]:
+            parts.append(f"{change['label']}: {change['before']} → {change['after']}.")
+        else:
+            parts.append(change["after"])
+    return " ".join(parts)
+
+
+PROFILE_EDIT_QUERY = """
+    SELECT e.*, r.reference_code, r.field_label, r.status
+    FROM profile_update_edits e
+    JOIN profile_update_requests r ON r.id = e.request_id
+    WHERE e.employee_id = %s
+"""
+
+
+def session_is_hr():
+    session = g.session
+    return hr_access(session["role"], session["department_name"], session["employment_status"])
+
+
+def review_notification_item(review):
+    return {
+        "id": review["notificationId"],
+        "requestType": review["requestType"],
+        "title": review["title"],
+        "body": review["body"],
+        "relatedRecord": review["relatedRecord"],
+        "createdAt": review["createdAt"],
+        "relatedRequestId": review["id"],
+        "actionLabel": "View Request",
+    }
+
+
+def notification_list(employee_id, items):
+    items.sort(key=lambda item: item["createdAt"], reverse=True)
+    with db_cursor() as cursor:
+        cursor.execute("SELECT notification_id FROM notification_reads WHERE employee_id = %s", (employee_id,))
+        read_ids = {row["notification_id"] for row in cursor.fetchall()}
+    for item in items:
+        item["read"] = item["id"] in read_ids
+    unread = sum(1 for item in items if not item["read"])
+    return jsonify({"notifications": items, "unread": unread})
+
+
 @app.get("/api/notifications")
 @require_auth
 def list_notifications():
     employee_id = g.session["employee_id"]
     items = []
+    ensure_profile_edits_table()
+    if request.args.get("portal") == "hr":
+        if not session_is_hr():
+            return jsonify({"error": "HR access only."}), 403
+        with db_cursor() as cursor:
+            items = [review_notification_item(review) for review in hr_notifications(cursor, employee_id)]
+        return notification_list(employee_id, items)
     with db_cursor() as cursor:
+        cursor.execute(PROFILE_EDIT_QUERY, (employee_id,))
+        edits = cursor.fetchall()
+        original_times = {}
+        for edit in sorted(edits, key=lambda item: item["id"]):
+            original_times.setdefault(edit["request_id"], edit["previous_at"])
+        for edit in edits:
+            items.append(
+                notification_item(
+                    "profileedit",
+                    edit["id"],
+                    PROFILE_EDIT_TITLE,
+                    profile_edit_body(edit, edit["field_label"]),
+                    edit["reference_code"],
+                    edit["created_at"],
+                )
+            )
+
         cursor.execute(
             """
-            SELECT id, title, body, COALESCE(reviewed_at, updated_at, created_at) AS created_at, reference_code
+            SELECT id, title, body, created_at, updated_at, reviewed_at, reference_code
             FROM profile_update_requests
             WHERE employee_id = %s
             """,
@@ -605,7 +762,10 @@ def list_notifications():
                     profile_notification_title(row),
                     profile_notification_body(row),
                     row["reference_code"],
-                    row["created_at"],
+                    row["reviewed_at"]
+                    or original_times.get(row["id"])
+                    or row["updated_at"]
+                    or row["created_at"],
                 )
             )
 
@@ -707,15 +867,9 @@ def list_notifications():
     with db_cursor() as cursor:
         for note in attendance_notifications(cursor, employee_id) + policy_notifications(cursor, employee_id):
             items.append(notification_item(*note))
+        items.extend(review_notification_item(review) for review in manager_notifications(cursor, employee_id))
 
-    items.sort(key=lambda item: item["createdAt"], reverse=True)
-    with db_cursor() as cursor:
-        cursor.execute("SELECT notification_id FROM notification_reads WHERE employee_id = %s", (employee_id,))
-        read_ids = {row["notification_id"] for row in cursor.fetchall()}
-    for item in items:
-        item["read"] = item["id"] in read_ids
-    unread = sum(1 for item in items if not item["read"])
-    return jsonify({"notifications": items, "unread": unread})
+    return notification_list(employee_id, items)
 
 
 def save_notification_reads(cursor, employee_id, notification_ids, read):
@@ -847,6 +1001,20 @@ def view_notification_request(request_type, request_id):
             WHERE employee_id = %s AND id = %s AND source = 'upload'
         """,
     }
+    if request_type in REVIEW_TYPES:
+        ensure_profile_edits_table()
+        found = []
+        with db_cursor() as cursor:
+            if request_type not in HR_TYPES:
+                found = manager_notifications(cursor, employee_id, request_type, request_id)
+            elif session_is_hr():
+                found = hr_notifications(cursor, employee_id, request_type, request_id)
+        if not found:
+            return jsonify({"error": "Request not found."}), 404
+        review = dict(found[0])
+        review.pop("notificationId")
+        return jsonify(review)
+
     if request_type in ("attendancequery", "attendanceedit", "policy"):
         with db_cursor() as cursor:
             notes = attendance_notifications(cursor, employee_id) + policy_notifications(cursor, employee_id)
@@ -857,6 +1025,29 @@ def view_notification_request(request_type, request_id):
         return jsonify({
             "id": item_id, "requestType": request_type, "title": title, "body": body,
             "relatedRecord": reference, "status": title, "createdAt": created_at.isoformat(),
+        })
+
+    if request_type == "profileedit":
+        ensure_profile_edits_table()
+        with db_cursor() as cursor:
+            cursor.execute(PROFILE_EDIT_QUERY + " AND e.id = %s", (employee_id, request_id))
+            edit = cursor.fetchone()
+        if not edit:
+            return jsonify({"error": "Request not found."}), 404
+        return jsonify({
+            "id": edit["id"],
+            "requestType": request_type,
+            "title": PROFILE_EDIT_TITLE,
+            "body": f"Your {edit['field_label']} request was edited and sent back for HR review.",
+            "relatedRecord": edit["reference_code"],
+            "status": edit["status"],
+            "createdAt": edit["created_at"].isoformat(),
+            "changes": profile_edit_changes(edit),
+            "previous": {
+                "title": edit["previous_title"],
+                "body": edit["previous_body"],
+                "createdAt": edit["previous_at"].isoformat(),
+            },
         })
 
     if request_type == "hrchange":
@@ -1046,12 +1237,20 @@ def claimed_floating_dates(employee_id):
 
 def insert_leave_requests(employee_id, prepared_rows):
     needed = {}
+    future_keys = set()
     floating_dates = []
     claimed = claimed_floating_dates(employee_id)
+    today = date.today()
     for row in prepared_rows:
+        problem = future_year_leave_error(row["leaveTypeKey"], row["start"], today)
+        if problem:
+            return problem
         if row["leaveTypeKey"] in ("casual", "earned"):
-            key = (row["start"].year, row["leaveTypeKey"])
+            year = balance_year_for_leave(row["start"], today)
+            key = (year, row["leaveTypeKey"])
             needed[key] = needed.get(key, 0.0) + float(row["dayCount"])
+            if row["start"].year > today.year:
+                future_keys.add(key)
         if row["leaveTypeKey"] == "floating":
             if row["start"] in claimed or row["start"] in floating_dates:
                 return "This floating holiday has already been requested."
@@ -1059,6 +1258,11 @@ def insert_leave_requests(employee_id, prepared_rows):
     for (year, key), days in needed.items():
         balances = leave_balances(employee_id, year)
         if days > balances[key]["balance"]:
+            if (year, key) in future_keys:
+                return (
+                    f"Not enough {balances[key]['label']} balance. "
+                    "Leave in a later year uses this year's earned leave balance."
+                )
             return f"Not enough {balances[key]['label']} balance for {year}."
 
     with db_cursor(commit=True) as cursor:

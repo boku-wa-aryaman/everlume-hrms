@@ -36,12 +36,12 @@ import { HrOverview, HrService, RosterEmployee } from '../../services/hr.service
             <tr>
               <td>Attendance queries awaiting reply</td>
               <td>{{ data.queriesAwaitingReply }}</td>
-              <td><a class="link" routerLink="/hr/attendance-shortfall">Open</a></td>
+              <td><a class="link" routerLink="/hr/attendance/shortfall">Open</a></td>
             </tr>
             <tr>
               <td>Attendance corrections</td>
               <td>{{ data.pendingCorrections }}</td>
-              <td><a class="link" routerLink="/hr/corrections">Review corrections</a></td>
+              <td><a class="link" routerLink="/hr/attendance/corrections">Review corrections</a></td>
             </tr>
             <tr>
               <td>Profile requests</td>

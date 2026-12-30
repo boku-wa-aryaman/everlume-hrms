@@ -5,13 +5,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AttendanceDay } from '../../models';
 import { AttendanceService, EmployeeMonth, Person, Week, thisMonth } from '../../services/attendance.service';
 import { HrService } from '../../services/hr.service';
+import { HrAttendanceTabs } from './hr-attendance-tabs';
 
 @Component({
   selector: 'app-hr-attendance',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, HrAttendanceTabs],
   template: `
     <header class="head">
-      <h1>Team Attendance</h1>
+      <h1>Employee Attendance</h1>
       @if (employeeId() && detail(); as data) {
         <p>
           <a routerLink="/hr/attendance" [queryParams]="{ month: month() }">All employees</a> ›
@@ -21,6 +22,7 @@ import { HrService } from '../../services/hr.service';
         <p>Weekly hours for each employee. Open a name to see their calendar.</p>
       }
     </header>
+    <app-hr-attendance-tabs />
 
     <div class="panel bar">
       <label>Month <input type="month" [value]="month()" (change)="chooseMonth($event)" /></label>
@@ -73,7 +75,7 @@ import { HrService } from '../../services/hr.service';
         }
       </div>
       @if (data.employee.isSelf) {
-        <p class="warning">This is your own attendance. Mark it under <a routerLink="/hr/my-attendance">My Attendance</a>.</p>
+        <p class="warning">This is your own attendance. Mark it under <a routerLink="/attendance">Attendance</a> in the employee portal.</p>
       }
       <section class="panel">
         <div class="month">
@@ -130,7 +132,7 @@ import { HrService } from '../../services/hr.service';
             <div class="fields">
               <label>Leave type
                 <select #type>
-                  @for (item of detail()?.leaveTypes ?? []; track item.key) {
+                  @for (item of hrLeaveTypes(); track item.key) {
                     <option [value]="item.key">{{ item.label }}</option>
                   }
                 </select>
@@ -152,6 +154,9 @@ import { HrService } from '../../services/hr.service';
             <p class="muted">
               Balance: casual {{ detail()?.balances?.casual }}, earned {{ detail()?.balances?.earned }}. Leave added here
               is approved immediately.
+              @if (detail()?.futureYearLeave) {
+                Leave in a later year can be earned leave or leave without pay. Earned leave uses this year's earned leave balance.
+              }
             </p>
             <div class="bar end">
               <button type="button" class="btn btn-ghost" (click)="day.set(null)">Cancel</button>
@@ -207,6 +212,14 @@ export class HrAttendancePage {
 
   weekFor(weeks: Week[], start: string) {
     return weeks.find((week) => week.weekStart === start);
+  }
+
+  hrLeaveTypes() {
+    const types = this.detail()?.leaveTypes ?? [];
+    if (this.detail()?.futureYearLeave) {
+      return types.filter((item) => item.key === 'earned' || item.key === 'lwp');
+    }
+    return types;
   }
 
   openDay(day: AttendanceDay) {

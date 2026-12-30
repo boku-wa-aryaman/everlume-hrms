@@ -13,9 +13,6 @@
     @for (tab of tabs(); track tab.path) {
       <a [routerLink]="tab.path" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
         {{ tab.label }}
-        @if (tab.path === '/notifications' && unread()) {
-          <span class="badge">{{ unread() }}</span>
-        }
       </a>
     }
   </nav>
@@ -53,14 +50,14 @@
       }
     </button>
 
-    <a class="icon-btn" [routerLink]="notificationsPath" aria-label="Notifications">
+    <a class="icon-btn" [routerLink]="notificationsPath()" aria-label="Notifications">
       <span aria-hidden="true">🔔</span>
       @if (unread()) {
         <span class="dot">{{ unread() }}</span>
       }
     </a>
 
-    <button type="button" class="profile" (click)="go(home())">
+    <button type="button" class="profile" (click)="go(profilePath())">
       <span class="avatar" (click)="pickPhoto($event)">
         @if (photos.src(); as photo) {
           <img [src]="photo" alt="" />

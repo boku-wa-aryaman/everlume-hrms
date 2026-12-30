@@ -28,18 +28,10 @@ export class ProfileUpdatePage implements OnInit {
   documentName = '';
 
   readonly requests = signal<ProfileUpdateRequest[]>([]);
-  // The pending request for the chosen field, if any. While one exists the form edits it.
-  readonly editing = computed(
-    () => this.requests().find((item) => item.status === 'Pending' && item.fieldKey === this.fieldKey()) ?? null,
-  );
-  // One per field: the newest, which is the one the form edits.
-  readonly pendingRequests = computed(() =>
-    this.requests().filter(
-      (item, index, all) =>
-        item.status === 'Pending' &&
-        all.findIndex((other) => other.status === 'Pending' && other.fieldKey === item.fieldKey) === index,
-    ),
-  );
+  readonly pendingRequests = computed(() => this.requests().filter((item) => item.status === 'Pending'));
+  // Set only by the Edit button. Choosing a field from the dropdown starts a new request.
+  private readonly editingId = signal<number | null>(null);
+  readonly editing = computed(() => this.pendingRequests().find((item) => item.id === this.editingId()) ?? null);
   readonly fieldOptions = computed(() => Object.entries(this.fields()));
   readonly currentValue = computed(() => this.valueFor(this.fieldKey()));
 
@@ -49,7 +41,7 @@ export class ProfileUpdatePage implements OnInit {
         this.employee.set(response.employee);
         this.fields.set(response.fields);
         const field = this.route.snapshot.queryParamMap.get('field');
-        if (field && field in response.fields) {
+        if (field && field in response.fields && !this.editing()) {
           this.fieldKey.set(field);
           this.fillForm();
         }
@@ -60,17 +52,22 @@ export class ProfileUpdatePage implements OnInit {
   }
 
   edit(item: ProfileUpdateRequest) {
+    this.editingId.set(item.id);
     this.fieldKey.set(item.fieldKey);
     this.success.set('');
     this.error.set('');
     this.fillForm();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  startNew() {
+    this.onFieldChange(this.fieldKey());
   }
 
   private loadRequests() {
     this.employees.listUpdateRequests().subscribe({
       next: (response) => {
         this.requests.set(response.requests);
-        this.fillForm();
       },
       error: (err) => this.error.set(err?.error?.error || 'Unable to load your requests.'),
     });
@@ -84,9 +81,11 @@ export class ProfileUpdatePage implements OnInit {
   }
 
   onFieldChange(value: string) {
+    this.editingId.set(null);
     this.fieldKey.set(value);
     this.fillForm();
     this.success.set('');
+    this.error.set('');
   }
 
   onFileSelected(event: Event) {
@@ -115,7 +114,10 @@ export class ProfileUpdatePage implements OnInit {
       next: (response) => {
         this.loading.set(false);
         this.success.set(`${response.message} Reference: ${response.referenceCode}.`);
+        this.editingId.set(null);
+        this.fillForm();
         this.loadRequests();
+        this.employees.listNotifications().subscribe({ error: () => undefined });
       },
       error: (err) => {
         this.loading.set(false);

@@ -10,6 +10,7 @@ import {
   CareerGraph,
   Employee,
   EmployeeDocument,
+  Profile360,
   FloatingHoliday,
   Handbook,
   Holiday,
@@ -30,6 +31,10 @@ export class EmployeeService {
 
   getProfile() {
     return this.http.get<{ employee: Employee; fields: ProfileFieldMap }>('/api/employees/me');
+  }
+
+  getProfile360() {
+    return this.http.get<Profile360>('/api/employees/me/profile');
   }
 
   getCareerGraph() {
@@ -58,10 +63,12 @@ export class EmployeeService {
     return this.http.get<{ requests: ProfileUpdateRequest[] }>('/api/profile-update-requests');
   }
 
-  listNotifications() {
-    return this.http.get<{ notifications: AppNotification[]; unread: number }>('/api/notifications').pipe(
-      tap((response) => this.unread.set(response.unread)),
-    );
+  listNotifications(portal: 'employee' | 'hr' = 'employee') {
+    return this.http
+      .get<{ notifications: AppNotification[]; unread: number }>('/api/notifications', {
+        params: portal === 'hr' ? { portal: 'hr' } : {},
+      })
+      .pipe(tap((response) => this.unread.set(response.unread)));
   }
 
   getUpdateRequest(requestId: number) {

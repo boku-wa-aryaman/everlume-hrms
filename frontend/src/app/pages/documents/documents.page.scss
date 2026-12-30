@@ -80,6 +80,33 @@ tbody tr.selected {
   background: #f4fbfb;
 }
 
+.policies-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.policies-card {
+  gap: 0;
+}
+
+.policies-card h3 {
+  margin-bottom: 4px;
+}
+
+.policy-block {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.policy-block p {
+  margin: 0;
+}
+
+.policy-block:last-child {
+  border-bottom: 0;
+}
+
 .action-link {
   border: 0;
   background: transparent;
@@ -106,6 +133,15 @@ tbody tr.selected {
   align-items: center;
 }
 
+.handbook-head.card {
+  flex-direction: row;
+  align-items: center;
+}
+
+.handbook-head h2 {
+  margin: 0 0 4px;
+}
+
 .selected-bar {
   margin-top: 16px;
 }
@@ -126,6 +162,7 @@ tbody tr.selected {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+  align-items: start;
 }
 
 .file-row {
@@ -173,20 +210,43 @@ tbody tr.selected {
   margin: 0;
 }
 
+.handbook-grid .card {
+  gap: 4px;
+}
+
+.handbook-grid .card h3 {
+  margin-bottom: 8px;
+}
+
 .chapter-link {
   display: block;
   width: 100%;
   border: 0;
   background: transparent;
   text-align: left;
-  padding: 10px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
   color: var(--text);
   cursor: pointer;
+}
+
+.chapter-link:hover {
+  background: var(--ghost);
 }
 
 .chapter-link.active {
   color: var(--teal);
   font-weight: 600;
+  background: color-mix(in srgb, var(--teal) 14%, var(--card));
+}
+
+.chapter-link:focus {
+  outline: none;
+}
+
+.chapter-link:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
 }
 
 .handbook-grid ul {
@@ -194,8 +254,12 @@ tbody tr.selected {
   padding-left: 18px;
 }
 
+.handbook-grid li + li {
+  margin-top: 6px;
+}
+
 .handbook-viewer {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .handbook-viewer iframe {
@@ -233,7 +297,7 @@ tbody tr.selected {
   .handbook-grid,
   .confirmation dl div,
   .selected-bar,
-  .handbook-head {
+  .handbook-head.card {
     grid-template-columns: 1fr;
     display: grid;
   }

@@ -19,44 +19,123 @@ interface Field {
 
 const SECTIONS: { title: string; fields: Field[] }[] = [
   {
-    title: 'Personal details',
+    title: 'Personal information',
     fields: [
-      { key: 'fullName', label: 'Legal name', type: 'text', required: true },
-      { key: 'officialEmail', label: 'Official email', type: 'email', required: true },
-      { key: 'personalEmail', label: 'Personal email', type: 'email' },
-      { key: 'contactNumber', label: 'Contact number', type: 'text', required: true },
-      { key: 'emergencyContact', label: 'Emergency contact', type: 'text' },
-      { key: 'dateOfBirth', label: 'Date of birth', type: 'date', required: true },
+      { key: 'firstName', label: 'First Name', type: 'text', required: true },
+      { key: 'middleName', label: 'Middle Name', type: 'text', required: true },
+      { key: 'lastName', label: 'Last Name', type: 'text', required: true },
+      { key: 'motherName', label: "Mother's name", type: 'text' },
       { key: 'fatherName', label: "Father's name", type: 'text' },
+      { key: 'contactNumber', label: 'Contact no.', type: 'text', required: true },
+      { key: 'personalEmail', label: 'Personal email id', type: 'email', required: true },
+      { key: 'language', label: 'Language', type: 'text' },
+      { key: 'emergencyContact', label: 'Emergency contact no.', type: 'text' },
+      { key: 'emergencyContactName', label: 'Name (Emergency contact no.)', type: 'text' },
+      { key: 'emergencyContactRelation', label: 'Relation (emergency contact no.)', type: 'text' },
       { key: 'address', label: 'Address', type: 'text' },
+      { key: 'gender', label: 'Gender', type: 'select', required: true },
+      { key: 'dateOfBirth', label: 'DOB Official', type: 'date', required: true },
+      { key: 'birthCountry', label: 'Country of Birth', type: 'text', required: true },
+      { key: 'birthState', label: 'State of Birth', type: 'text', required: true },
+      { key: 'birthCity', label: 'City of Birth', type: 'text', required: true },
+      { key: 'bloodGroup', label: 'Blood Group', type: 'select', required: true },
+      { key: 'reservationCategory', label: 'Reservation Category', type: 'select', required: true },
+      { key: 'maritalStatus', label: 'Marital Status', type: 'select', required: true },
+      { key: 'religion', label: 'Religion', type: 'text', required: true },
+      { key: 'nationality', label: 'Nationality', type: 'text', required: true },
     ],
   },
   {
-    title: 'Employment details',
+    title: 'Employment information',
     fields: [
-      { key: 'employeeCode', label: 'Employee ID', type: 'text', required: true },
-      { key: 'joiningDate', label: 'Joining date', type: 'date', required: true },
+      { key: 'employeeCode', label: 'Employee Code', type: 'text', required: true },
+      { key: 'joiningDate', label: 'Date of Joining', type: 'date', required: true },
+      { key: 'officialEmail', label: 'Company Email ID', type: 'email', required: true },
       { key: 'departmentId', label: 'Department', type: 'select', required: true },
+      { key: 'designation', label: 'Designation', type: 'select', required: true },
+      { key: 'jobRole', label: 'Role', type: 'text', required: true },
       { key: 'level', label: 'Level', type: 'select', required: true },
       { key: 'grade', label: 'Grade', type: 'select', required: true },
-      { key: 'designation', label: 'Designation', type: 'select', required: true },
-      { key: 'managerId', label: 'Reporting manager', type: 'select', required: true },
+      { key: 'managerId', label: 'Line Manager', type: 'select', required: true },
+      { key: 'skipLineManagerId', label: 'Skip Level Manager', type: 'select', required: true },
       { key: 'managerId2', label: 'Second reporting manager', type: 'select' },
       { key: 'hrContactId', label: 'HR contact', type: 'select' },
       { key: 'status', label: 'Employment status', type: 'select' },
-      { key: 'employmentType', label: 'Employment type', type: 'select' },
+      { key: 'employmentType', label: 'Employment Type', type: 'select' },
       { key: 'probationMonths', label: 'Probation (months)', type: 'number' },
-    ],
-  },
-  {
-    title: 'Work details',
-    fields: [
-      { key: 'workLocation', label: 'Work location', type: 'select' },
+      { key: 'nextAnnualAppraisal', label: 'Next Annual Appraisal', type: 'date', required: true },
+      { key: 'nextFeedbackAppraisal', label: 'Next Feedback Appraisal', type: 'date', required: true },
+      { key: 'totalExpYears', label: 'Total Exp (Years)', type: 'number', required: true },
+      { key: 'relevantExpYears', label: 'Relevant Exp (Years)', type: 'number', required: true },
+      { key: 'workLocation', label: 'Base Location', type: 'select', required: true },
       { key: 'workMode', label: 'Work mode', type: 'select' },
       { key: 'shift', label: 'Shift', type: 'select' },
+      { key: 'publicUrlAccess', label: 'Public URL Access', type: 'select' },
+      { key: 'pfAccount', label: 'PF A/c No.', type: 'text', required: true },
+      { key: 'panNumber', label: 'PAN Number', type: 'text', required: true },
+      { key: 'uanNumber', label: 'UAN Number', type: 'text', required: true },
     ],
   },
 ];
+
+const EDUCATION_FIELDS: Field[] = [
+  { key: 'twelfthBoard', label: '12th board Name', type: 'text' },
+  { key: 'twelfthPercentage', label: '12th board percentage', type: 'text' },
+  { key: 'graduationDegree', label: 'Graduation Degree', type: 'text' },
+  { key: 'graduationCollege', label: 'University/College Name', type: 'text' },
+  { key: 'graduationScore', label: 'Percentile/CGP', type: 'text' },
+  { key: 'pgDegree', label: 'Postgraduation Degree', type: 'text' },
+  { key: 'pgCollege', label: 'University/College Name', type: 'text' },
+  { key: 'pgScore', label: 'Percentile/CGP', type: 'text' },
+];
+
+const PREVIOUS_FIELDS: Field[] = [
+  { key: 'prevCompany', label: 'Company Name', type: 'text' },
+  { key: 'prevEmployeeCode', label: 'Employee code', type: 'text' },
+  { key: 'prevDesignation', label: 'Designation', type: 'text' },
+  { key: 'prevJoiningDate', label: 'Joining date', type: 'date' },
+  { key: 'prevLastWorkingDate', label: 'Leaving date', type: 'date' },
+  { key: 'prevCtc', label: 'Previous CTC', type: 'number' },
+  { key: 'prevReason', label: 'Reason for leaving', type: 'text' },
+  { key: 'prevEmployerAddress', label: 'Employer address', type: 'text' },
+];
+
+const BANK_FIELDS: Field[] = [
+  { key: 'accountHolder', label: 'Account Holder Name', type: 'text' },
+  { key: 'bankName', label: 'Bank Name', type: 'text' },
+  { key: 'accountNumber', label: 'Bank Account Number', type: 'text' },
+  { key: 'ifscCode', label: 'IFSC Code', type: 'text' },
+  { key: 'branchName', label: 'Branch Name', type: 'text' },
+  { key: 'accountType', label: 'Account Type (Savings / Current)', type: 'select' },
+];
+
+function plural(count: number, unit: string) {
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
+/** Matches experience_label in the backend: whole months, counting the last working day. */
+function experienceLabel(start: string, end: string) {
+  if (!start || !end) {
+    return '';
+  }
+  const from = new Date(`${start}T00:00:00Z`);
+  const to = new Date(`${end}T00:00:00Z`);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to < from) {
+    return '';
+  }
+  const after = new Date(to.getTime() + 86_400_000);
+  let months = (after.getUTCFullYear() - from.getUTCFullYear()) * 12 + after.getUTCMonth() - from.getUTCMonth();
+  const monthLength = new Date(Date.UTC(after.getUTCFullYear(), after.getUTCMonth() + 1, 0)).getUTCDate();
+  if (after.getUTCDate() < Math.min(from.getUTCDate(), monthLength)) {
+    months -= 1;
+  }
+  if (months <= 0) {
+    return plural(Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1, 'day');
+  }
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years ? plural(years, 'year') : '', rest ? plural(rest, 'month') : ''].filter(Boolean).join(' ');
+}
 
 const OPTION_LISTS: Record<string, string> = {
   level: 'level',
@@ -65,6 +144,12 @@ const OPTION_LISTS: Record<string, string> = {
   workMode: 'work_mode',
   shift: 'shift',
   employmentType: 'employment_type',
+  gender: 'gender',
+  bloodGroup: 'blood_group',
+  reservationCategory: 'reservation_category',
+  maritalStatus: 'marital_status',
+  publicUrlAccess: 'public_url_access',
+  accountType: 'account_type',
 };
 
 @Component({
@@ -80,7 +165,7 @@ const OPTION_LISTS: Record<string, string> = {
 
     <div class="tabs">
       <a [class.active]="!id" routerLink="/hr/employees/new" (click)="reset()">Create Employee</a>
-      <a [class.active]="!!id" routerLink="/hr/employees">Update Employee</a>
+      <a [class.active]="!!id" routerLink="/hr/employees">Employees</a>
     </div>
 
     @if (error()) {
@@ -174,6 +259,114 @@ const OPTION_LISTS: Record<string, string> = {
           </div>
         </section>
       }
+      @if (!id) {
+        <section class="panel">
+          <h2>Education</h2>
+          <div class="fields">
+            @for (field of educationFields; track field.key) {
+              <label>
+                {{ field.label }}
+                <input [type]="field.type" [value]="values()[field.key] || ''" (input)="set(field.key, $event)" />
+                <ng-container *ngTemplateOutlet="problem; context: { key: field.key }" />
+              </label>
+            }
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Previous employment information</h2>
+          <div class="choice-group" role="radiogroup" aria-labelledby="past-experience-label">
+            <span id="past-experience-label">Any past experience? *</span>
+            @for (answer of ['yes', 'no']; track answer) {
+              <label>
+                <input
+                  type="radio"
+                  name="hasPastExperience"
+                  [value]="answer"
+                  [checked]="values()['hasPastExperience'] === answer"
+                  (change)="set('hasPastExperience', $event)"
+                />
+                {{ answer === 'yes' ? 'Yes' : 'No' }}
+              </label>
+            }
+          </div>
+          <ng-container *ngTemplateOutlet="problem; context: { key: 'hasPastExperience' }" />
+
+          @if (values()['hasPastExperience'] === 'yes') {
+            <div class="previous-employment">
+              <div class="fields">
+                @for (field of previousFields; track field.key) {
+                  <label [class.wide]="field.key === 'prevReason' || field.key === 'prevEmployerAddress'">
+                    {{ field.label }} *
+                    <input
+                      [type]="field.type"
+                      [attr.min]="field.type === 'number' ? 0 : null"
+                      [attr.step]="field.type === 'number' ? 'any' : null"
+                      [value]="values()[field.key] || ''"
+                      (input)="set(field.key, $event)"
+                    />
+                    <ng-container *ngTemplateOutlet="problem; context: { key: field.key }" />
+                  </label>
+                }
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>Bank details</h2>
+          <div class="fields">
+            @for (field of bankFields; track field.key) {
+              <label>
+                {{ field.label }}
+                @if (field.type === 'select') {
+                  <select (change)="set(field.key, $event)">
+                    <option value="" [selected]="!values()[field.key]">Select</option>
+                    @for (option of choices()[field.key]; track option.value) {
+                      <option [value]="option.value" [selected]="values()[field.key] === option.value">
+                        {{ option.label }}
+                      </option>
+                    }
+                  </select>
+                } @else {
+                  <input [type]="field.type" [value]="values()[field.key] || ''" (input)="set(field.key, $event)" />
+                }
+                <ng-container *ngTemplateOutlet="problem; context: { key: field.key }" />
+              </label>
+            }
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Projects</h2>
+          <div class="fields">
+            @for (project of options()?.projects ?? []; track project.id) {
+              <label class="wide">
+                <span>
+                  <input
+                    type="checkbox"
+                    [checked]="projectRoles()[project.id] !== undefined"
+                    (change)="toggleProject(project.id)"
+                  />
+                  {{ project.name }}
+                </span>
+                <span class="muted">Project manager: {{ project.projectManager || '—' }}</span>
+                @if (projectRoles()[project.id] !== undefined) {
+                  <input
+                    type="text"
+                    placeholder="Role in Project"
+                    [value]="projectRoles()[project.id]"
+                    (input)="setProjectRole(project.id, $event)"
+                  />
+                }
+              </label>
+            } @empty {
+              <p class="muted">No projects to assign.</p>
+            }
+          </div>
+        </section>
+      }
+
       @if (id) {
         <section class="panel">
           <h2>About this change</h2>
@@ -233,6 +426,10 @@ export class HrEmployeeFormPage {
   readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
 
   readonly sections = SECTIONS;
+  readonly previousFields = PREVIOUS_FIELDS;
+  readonly educationFields = EDUCATION_FIELDS;
+  readonly bankFields = BANK_FIELDS;
+  readonly projectRoles = signal<Record<number, string>>({});
   readonly options = signal<FormOptions | null>(null);
   readonly record = signal<EditableRecord | null>(null);
   readonly values = signal<Record<string, string>>({});
@@ -253,8 +450,15 @@ export class HrEmployeeFormPage {
     const person = (item: FormOptions['people'][number]) => ({ value: String(item.id), label: `${item.name} (${item.code})` });
     result['departmentId'] = options.departments.map((item) => ({ value: String(item.id), label: item.name }));
     const managers = options.people.filter((item) => item.id !== this.id).map(person);
-    result['managerId'] = managers.filter((item) => item.value !== this.values()['managerId2']);
-    result['managerId2'] = managers.filter((item) => item.value !== this.values()['managerId']);
+    result['skipLineManagerId'] = managers.filter(
+      (item) => item.value !== this.values()['managerId'] && item.value !== this.values()['managerId2'],
+    );
+    result['managerId'] = managers.filter(
+      (item) => item.value !== this.values()['managerId2'] && item.value !== this.values()['skipLineManagerId'],
+    );
+    result['managerId2'] = managers.filter(
+      (item) => item.value !== this.values()['managerId'] && item.value !== this.values()['skipLineManagerId'],
+    );
     result['hrContactId'] = options.people
       .filter((item) => item.status === 'Active' && (item.role === 'hr' || item.department === 'HR'))
       .map(person);
@@ -297,6 +501,9 @@ export class HrEmployeeFormPage {
 
   managerFallback(key: string) {
     const record = this.record();
+    if (key === 'skipLineManagerId' && record?.skipLineManager && !record.values?.['skipLineManagerId']) {
+      return `${record.skipLineManager} (not in employee list)`;
+    }
     if (key === 'managerId' && record?.managerName && !record.values?.['managerId']) {
       return `${record.managerName} (not in employee list)`;
     }
@@ -320,6 +527,23 @@ export class HrEmployeeFormPage {
       return !!this.values()['grade'];
     }
     return true;
+  }
+
+  toggleProject(projectId: number) {
+    this.projectRoles.update((roles) => {
+      const next = { ...roles };
+      if (next[projectId] !== undefined) {
+        delete next[projectId];
+      } else {
+        next[projectId] = '';
+      }
+      return next;
+    });
+  }
+
+  setProjectRole(projectId: number, event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    this.projectRoles.update((roles) => ({ ...roles, [projectId]: value }));
   }
 
   set(key: string, event: Event) {
@@ -375,7 +599,16 @@ export class HrEmployeeFormPage {
         error: failed,
       });
     } else {
-      this.api.create(this.values(), this.documents()).subscribe({
+      this.api.create(
+        {
+          ...this.values(),
+          projectAssignments: Object.entries(this.projectRoles()).map(([projectId, role]) => ({
+            projectId: Number(projectId),
+            role,
+          })),
+        },
+        this.documents(),
+      ).subscribe({
         next: (result) => {
           this.saving.set(false);
           this.created.set(result);
@@ -398,6 +631,7 @@ export class HrEmployeeFormPage {
       return;
     }
     this.values.set({});
+    this.projectRoles.set({});
     this.documents.set([]);
     this.errors.set({});
     this.error.set('');

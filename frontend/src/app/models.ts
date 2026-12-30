@@ -20,6 +20,7 @@ export interface Employee {
   employmentStatus: string;
   reportingManager: string;
   reportingManagers: string[];
+  skipLineManager: string | null;
   directReports?: { id: number; fullName: string; designation: string; initials: string }[];
   workLocation: string;
   workMode: string | null;
@@ -27,6 +28,73 @@ export interface Employee {
   hasPhoto: boolean;
   employeeIdLevelLabel: string;
   joiningStatusLabel: string;
+}
+
+export interface Profile360 {
+  hasPastExperience?: boolean | null;
+  previousEmployment?: {
+    companyName: string;
+    employeeCode?: string | null;
+    designation: string;
+    department?: string | null;
+    employmentType?: string | null;
+    joiningDate: string;
+    lastWorkingDate: string;
+    totalExperience: string;
+    lastDrawnCtc: number;
+    reasonForLeaving: string;
+    employerAddress?: string | null;
+  } | null;
+  bankDetails?: {
+    accountHolder?: string | null;
+    bankName?: string | null;
+    accountNumber?: string | null;
+    ifscCode?: string | null;
+    branchName?: string | null;
+    accountType?: string | null;
+  } | null;
+  employee: {
+    id: number;
+    employeeCode: string;
+    fullName: string;
+    initials: string;
+    fatherName: string | null;
+    address: string | null;
+    officialEmail: string;
+    personalEmail: string | null;
+    phone: string | null;
+    emergencyContact: string | null;
+    dateOfBirth: string | null;
+    level: string | null;
+    grade: string | null;
+    designation: string | null;
+    department: string | null;
+    manager: string | null;
+    managerName: string | null;
+    managerName2: string | null;
+    skipLineManager: string | null;
+    hrContact: string | null;
+    location: string | null;
+    workMode: string | null;
+    shift: string | null;
+    employmentType: string | null;
+    probationMonths: number | null;
+    joiningDate: string | null;
+    status: string;
+  };
+  projects: ProjectSummary[];
+}
+
+export interface ProjectSummary {
+  id: number;
+  name: string;
+  description: string | null;
+  startDate: string;
+  endDate: string | null;
+  status: 'ongoing' | 'past';
+  departments: { id: number; name: string }[];
+  employees: { id: number; fullName: string; employeeCode: string; department: string | null }[];
+  projectManager: { id: number; fullName: string; employeeCode: string } | null;
 }
 
 export interface CareerGraph {
@@ -83,6 +151,10 @@ export interface NotificationRequestDetail {
   relatedRecord: string;
   status: string;
   createdAt: string;
+  changes?: { label: string; before: string; after: string }[];
+  previous?: { title: string; body: string; createdAt: string };
+  details?: { label: string; value: string }[];
+  reviewLink?: { path: string; queryParams: Record<string, string | number> };
 }
 
 export interface LeaveRequest {
@@ -220,39 +292,34 @@ export interface DocumentSubmitResponse {
   document: EmployeeDocument;
 }
 
-export const LOGIN_STEP = { path: '/login', label: 'A1 · Employee Login' } as const;
-
 export const HR_STEPS = [
   { path: '/hr/dashboard', label: 'B1 · HR Dashboard' },
   { path: '/hr/profile-requests', label: 'B5.2 · Profile requests' },
   { path: '/hr/employees/new', label: 'B7 · Create Employee' },
-  { path: '/hr/employees', label: 'B8 · Update Employee' },
-  { path: '/hr/my-attendance', label: 'My Attendance' },
-  { path: '/hr/my-attendance/work-from-home', label: 'Work From Home' },
-  { path: '/hr/my-attendance/correction', label: 'Attendance Correction' },
-  { path: '/hr/my-attendance/queries', label: 'Attendance Queries' },
-  { path: '/hr/attendance', label: 'Team Attendance' },
-  { path: '/hr/corrections', label: 'Attendance Corrections' },
-  { path: '/hr/attendance-shortfall', label: 'B10 · Attendance Shortfall' },
+  { path: '/hr/employees', label: 'Employees' },
+  { path: '/hr/attendance', label: 'Employee Attendance' },
+  { path: '/hr/attendance/corrections', label: 'Attendance Corrections' },
+  { path: '/hr/attendance/shortfall', label: 'B10 · Attendance Shortfall' },
+  { path: '/hr/projects', label: 'Projects' },
   { path: '/hr/documents', label: 'B11 · Pending Verification' },
   { path: '/hr/documents/policies', label: 'B11.3 · Policy Documents' },
-  { path: '/hr/documents/mine', label: 'My Documents' },
-  { path: '/hr/documents/mine/upload', label: 'Upload Document' },
-  { path: '/hr/documents/mine/policies', label: 'Company Policies' },
+  { path: '/hr/notifications', label: 'Notifications' },
 ] as const;
 
 export const EMPLOYEE_STEPS = [
   { path: '/dashboard', label: 'A2.1 · Dashboard' },
+  { path: '/profile', label: 'Employee 360° Profile' },
   { path: '/dashboard/request-update', label: 'A2.2 · Request profile update' },
   { path: '/attendance', label: 'Attendance' },
   { path: '/attendance/work-from-home', label: 'Work From Home' },
   { path: '/attendance/correction', label: 'Attendance Correction' },
   { path: '/attendance/queries', label: 'Attendance Queries' },
   { path: '/leave', label: 'Leave' },
-  { path: '/approvals', label: 'M2 · Approve requests' },
+  { path: '/leave?tab=approve', label: 'Approve leaves' },
   { path: '/documents', label: 'A8.1 · All Documents' },
   { path: '/documents/upload', label: 'A8.2 · Upload Document' },
   { path: '/documents/policies', label: 'A8.4 · Company Policies' },
   { path: '/notifications', label: 'Notifications' },
+  { path: '/projects', label: 'Projects' },
   { path: '/career-graphs', label: 'Career Graphs' },
 ] as const;

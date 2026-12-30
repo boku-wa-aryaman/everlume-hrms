@@ -75,6 +75,24 @@ CREATE TABLE IF NOT EXISTS profile_update_requests (
     ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS profile_update_edits (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  request_id INT NOT NULL,
+  employee_id INT NOT NULL,
+  previous_title VARCHAR(100) NOT NULL,
+  previous_body TEXT NOT NULL,
+  previous_at DATETIME(6) NOT NULL,
+  previous_value TEXT NOT NULL,
+  new_value TEXT NOT NULL,
+  previous_reason VARCHAR(500) NOT NULL,
+  new_reason VARCHAR(500) NOT NULL,
+  document_changed TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_profile_edits_request
+    FOREIGN KEY (request_id) REFERENCES profile_update_requests(id)
+    ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS leaves_data(
 id INT AUTO_INCREMENT PRIMARY KEY,
 employee_id INT NOT NULL,
@@ -203,6 +221,8 @@ ALTER TABLE employees ADD COLUMN probation_months INT NULL;
 ALTER TABLE employees ADD COLUMN manager_id INT NULL;
 ALTER TABLE employees ADD COLUMN manager_id_2 INT NULL;
 ALTER TABLE employees ADD COLUMN reporting_manager_2 VARCHAR(120) NULL;
+ALTER TABLE employees ADD COLUMN skip_line_manager_id INT NULL;
+ALTER TABLE employees ADD COLUMN skip_line_manager VARCHAR(120) NULL;
 ALTER TABLE employees ADD COLUMN hr_contact_id INT NULL;
 ALTER TABLE employees ADD COLUMN record_version INT NOT NULL DEFAULT 1;
 CREATE TABLE IF NOT EXISTS form_options (
@@ -331,4 +351,46 @@ CREATE TABLE IF NOT EXISTS career_structure (
   grade VARCHAR(10) NOT NULL,
   designation VARCHAR(80) NOT NULL,
   UNIQUE KEY one_designation (grade, designation)
+);
+
+-- Previous employment captured when HR creates an employee
+ALTER TABLE employees ADD COLUMN has_past_experience TINYINT(1) NULL;
+CREATE TABLE IF NOT EXISTS previous_employment (
+  employee_id INT PRIMARY KEY,
+  company_name VARCHAR(160) NOT NULL,
+  prev_employee_code VARCHAR(40) NULL,
+  designation VARCHAR(120) NOT NULL,
+  department VARCHAR(120) NULL,
+  employment_type VARCHAR(20) NULL,
+  joining_date DATE NOT NULL,
+  last_working_date DATE NOT NULL,
+  experience_months INT NULL,
+  last_drawn_ctc DECIMAL(14, 2) NOT NULL,
+  reason_for_leaving VARCHAR(500) NOT NULL,
+  employer_address VARCHAR(255) NULL,
+  CONSTRAINT fk_previous_employment_employee FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS employee_education (
+  employee_id INT PRIMARY KEY,
+  twelfth_board VARCHAR(120) NULL,
+  twelfth_percentage VARCHAR(20) NULL,
+  graduation_degree VARCHAR(120) NULL,
+  graduation_college VARCHAR(160) NULL,
+  graduation_score VARCHAR(20) NULL,
+  pg_degree VARCHAR(120) NULL,
+  pg_college VARCHAR(160) NULL,
+  pg_score VARCHAR(20) NULL,
+  CONSTRAINT fk_employee_education_employee FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS employee_bank_details (
+  employee_id INT PRIMARY KEY,
+  account_holder VARCHAR(120) NULL,
+  bank_name VARCHAR(120) NULL,
+  account_number VARCHAR(40) NULL,
+  ifsc_code VARCHAR(20) NULL,
+  branch_name VARCHAR(120) NULL,
+  account_type VARCHAR(20) NULL,
+  CONSTRAINT fk_employee_bank_employee FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
 );

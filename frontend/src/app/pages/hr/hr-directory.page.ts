@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DirectoryEmployee, FormOptions, HrEmployeesService } from '../../services/hr-employees.service';
 import { HrService } from '../../services/hr.service';
@@ -15,7 +15,7 @@ import { HrService } from '../../services/hr.service';
 
     <div class="tabs">
       <a routerLink="/hr/employees/new">Create Employee</a>
-      <a class="active" routerLink="/hr/employees">Update Employee</a>
+      <a class="active" routerLink="/hr/employees">Employees</a>
     </div>
 
     @if (error()) {
@@ -31,12 +31,14 @@ import { HrService } from '../../services/hr.service';
         (keyup.enter)="find(box.value)"
       />
       <button type="button" class="btn btn-primary" (click)="find(box.value)">Search</button>
-      <select (change)="chooseDepartment($event)">
-        <option value="" [selected]="!hr.departmentId()">Department: All</option>
-        @for (item of options()?.departments ?? []; track item.id) {
-          <option [value]="item.id" [selected]="hr.departmentId() === item.id">{{ item.name }}</option>
-        }
-      </select>
+      @if (options(); as lists) {
+        <select #departmentBox (change)="chooseDepartment($event)">
+          <option value="" [selected]="!hr.departmentId()">Department: All</option>
+          @for (item of lists.departments; track item.id) {
+            <option [value]="item.id" [selected]="hr.departmentId() === item.id">{{ item.name }}</option>
+          }
+        </select>
+      }
       <select (change)="chooseStatus($event)">
         <option value="" [selected]="!status()">Status: All</option>
         @for (name of options()?.lists?.['status'] ?? []; track name) {
@@ -59,7 +61,10 @@ import { HrService } from '../../services/hr.service';
               <td>{{ person.department || '—' }}</td>
               <td>{{ person.joiningDate ? (person.joiningDate | date: 'd MMM y') : '—' }}</td>
               <td>{{ person.status }}</td>
-              <td><a class="link" [routerLink]="['/hr/employees', person.id, 'edit']">Edit details</a></td>
+              <td>
+                <a class="link" [routerLink]="['/hr/employees', person.id]">View details</a>
+                <a class="link" [routerLink]="['/hr/employees', person.id, 'edit']">Edit details</a>
+              </td>
             </tr>
           } @empty {
             <tr><td colspan="6" class="muted">No employees match. Clear the filters and search again.</td></tr>
@@ -78,13 +83,22 @@ export class HrDirectoryPage {
   readonly status = signal('');
   readonly error = signal('');
   private readonly search = signal('');
+  private readonly departmentBox = viewChild<ElementRef<HTMLSelectElement>>('departmentBox');
 
   constructor() {
     this.api.options().subscribe((data) => this.options.set(data));
-    // The department is shared with the selector at the top of the page.
     effect(() => {
       this.hr.departmentId();
       untracked(() => this.load());
+    });
+    // The options arrive after the select is created, so point it at the saved department.
+    effect(() => {
+      const id = this.hr.departmentId();
+      this.options();
+      const box = this.departmentBox();
+      if (box) {
+        box.nativeElement.value = id ? String(id) : '';
+      }
     });
   }
 
@@ -106,7 +120,6 @@ export class HrDirectoryPage {
     box.value = '';
     this.search.set('');
     this.status.set('');
-    this.hr.departmentId.set(null);
     this.load();
   }
 

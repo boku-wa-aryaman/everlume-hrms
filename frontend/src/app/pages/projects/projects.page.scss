@@ -1,0 +1,67 @@
+.page-head h1,
+.page-head p {
+  margin: 0;
+}
+
+.page-head {
+  margin-bottom: 16px;
+}
+
+.page-head p,
+.empty {
+  color: var(--muted);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tabs button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button.active {
+  background: var(--teal);
+  color: #fff;
+}
+
+.table-wrap {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 11px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  background: var(--table-head);
+  color: var(--muted);
+}
+
+th.description,
+td.description {
+  width: 320px;
+  min-width: 320px;
+  max-width: 320px;
+}
