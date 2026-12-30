@@ -123,7 +123,24 @@ def load_projects(cursor, view="all", employee_id=None, mine_only=False, departm
 
 def employee_projects(cursor, employee_id):
     """Projects this employee belongs to, for the 360 profile."""
-    return load_projects(cursor, "all", employee_id, mine_only=True)
+    items = load_projects(cursor, "all", employee_id, mine_only=True)
+    if not items:
+        return items
+    cursor.execute("SHOW COLUMNS FROM project_members LIKE 'project_role'")
+    if not cursor.fetchone():
+        for item in items:
+            item["projectRole"] = None
+        return items
+    ids = [item["id"] for item in items]
+    marks = ", ".join(["%s"] * len(ids))
+    cursor.execute(
+        f"SELECT project_id, project_role FROM project_members WHERE employee_id = %s AND project_id IN ({marks})",
+        [employee_id, *ids],
+    )
+    roles = {row["project_id"]: row["project_role"] for row in cursor.fetchall()}
+    for item in items:
+        item["projectRole"] = roles.get(item["id"])
+    return items
 
 
 def read_view():

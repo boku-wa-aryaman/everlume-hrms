@@ -45,6 +45,16 @@ export interface Profile360 {
     reasonForLeaving: string;
     employerAddress?: string | null;
   } | null;
+  education?: {
+    twelfthBoard?: string | null;
+    twelfthPercentage?: string | null;
+    graduationDegree?: string | null;
+    graduationCollege?: string | null;
+    graduationScore?: string | null;
+    pgDegree?: string | null;
+    pgCollege?: string | null;
+    pgScore?: string | null;
+  } | null;
   bankDetails?: {
     accountHolder?: string | null;
     bankName?: string | null;
@@ -57,14 +67,39 @@ export interface Profile360 {
     id: number;
     employeeCode: string;
     fullName: string;
+    firstName?: string | null;
+    middleName?: string | null;
+    lastName?: string | null;
     initials: string;
     fatherName: string | null;
+    motherName?: string | null;
+    language?: string | null;
+    gender?: string | null;
     address: string | null;
     officialEmail: string;
     personalEmail: string | null;
     phone: string | null;
     emergencyContact: string | null;
+    emergencyContactName?: string | null;
+    emergencyContactRelation?: string | null;
     dateOfBirth: string | null;
+    birthCountry?: string | null;
+    birthState?: string | null;
+    birthCity?: string | null;
+    bloodGroup?: string | null;
+    reservationCategory?: string | null;
+    maritalStatus?: string | null;
+    religion?: string | null;
+    nationality?: string | null;
+    jobRole?: string | null;
+    nextAnnualAppraisal?: string | null;
+    nextFeedbackAppraisal?: string | null;
+    totalExpYears?: string | number | null;
+    relevantExpYears?: string | number | null;
+    publicUrlAccess?: string | null;
+    pfAccount?: string | null;
+    panNumber?: string | null;
+    uanNumber?: string | null;
     level: string | null;
     grade: string | null;
     designation: string | null;
@@ -95,6 +130,7 @@ export interface ProjectSummary {
   departments: { id: number; name: string }[];
   employees: { id: number; fullName: string; employeeCode: string; department: string | null }[];
   projectManager: { id: number; fullName: string; employeeCode: string } | null;
+  projectRole?: string | null;
 }
 
 export interface CareerGraph {

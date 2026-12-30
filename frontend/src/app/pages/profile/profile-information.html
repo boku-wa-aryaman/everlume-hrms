@@ -24,14 +24,29 @@
         }
       </header>
       <dl>
+        <div><dt>First Name</dt><dd>{{ value(person.firstName) }}</dd></div>
+        <div><dt>Middle Name</dt><dd>{{ value(person.middleName) }}</dd></div>
+        <div><dt>Last Name</dt><dd>{{ value(person.lastName) }}</dd></div>
         <div><dt>Full name</dt><dd>{{ value(person.fullName) }}</dd></div>
+        <div><dt>Mother's name</dt><dd>{{ value(person.motherName) }}</dd></div>
         <div><dt>Father's name</dt><dd>{{ value(person.fatherName) }}</dd></div>
-        <div><dt>Date of birth</dt><dd>{{ person.dateOfBirth ? (person.dateOfBirth | date: 'd MMM y') : '—' }}</dd></div>
-        <div><dt>Residential address</dt><dd>{{ value(person.address) }}</dd></div>
-        <div><dt>Official email</dt><dd>{{ value(person.officialEmail) }}</dd></div>
-        <div><dt>Personal email</dt><dd>{{ value(person.personalEmail) }}</dd></div>
-        <div><dt>Contact number</dt><dd>{{ value(person.phone) }}</dd></div>
-        <div><dt>Emergency contact</dt><dd>{{ value(person.emergencyContact) }}</dd></div>
+        <div><dt>Contact no.</dt><dd>{{ value(person.phone) }}</dd></div>
+        <div><dt>Personal email id</dt><dd>{{ value(person.personalEmail) }}</dd></div>
+        <div><dt>Language</dt><dd>{{ value(person.language) }}</dd></div>
+        <div><dt>Emergency contact no.</dt><dd>{{ value(person.emergencyContact) }}</dd></div>
+        <div><dt>Name (Emergency contact no.)</dt><dd>{{ value(person.emergencyContactName) }}</dd></div>
+        <div><dt>Relation (emergency contact no.)</dt><dd>{{ value(person.emergencyContactRelation) }}</dd></div>
+        <div><dt>Address</dt><dd>{{ value(person.address) }}</dd></div>
+        <div><dt>Gender</dt><dd>{{ value(person.gender) }}</dd></div>
+        <div><dt>DOB Official</dt><dd>{{ person.dateOfBirth ? (person.dateOfBirth | date: 'd MMM y') : '—' }}</dd></div>
+        <div><dt>Country of Birth</dt><dd>{{ value(person.birthCountry) }}</dd></div>
+        <div><dt>State of Birth</dt><dd>{{ value(person.birthState) }}</dd></div>
+        <div><dt>City of Birth</dt><dd>{{ value(person.birthCity) }}</dd></div>
+        <div><dt>Blood Group</dt><dd>{{ value(person.bloodGroup) }}</dd></div>
+        <div><dt>Reservation Category</dt><dd>{{ value(person.reservationCategory) }}</dd></div>
+        <div><dt>Marital Status</dt><dd>{{ value(person.maritalStatus) }}</dd></div>
+        <div><dt>Religion</dt><dd>{{ value(person.religion) }}</dd></div>
+        <div><dt>Nationality</dt><dd>{{ value(person.nationality) }}</dd></div>
       </dl>
     </article>
   }
@@ -41,25 +56,56 @@
         <h2>Employment information</h2>
       </header>
       <dl>
-        <div><dt>Employee ID</dt><dd>{{ value(person.employeeCode) }}</dd></div>
+        <div><dt>Employee Code</dt><dd>{{ value(person.employeeCode) }}</dd></div>
+        <div><dt>Date of Joining</dt><dd>{{ person.joiningDate ? (person.joiningDate | date: 'd MMM y') : '—' }}</dd></div>
+        <div><dt>Company Email ID</dt><dd>{{ value(person.officialEmail) }}</dd></div>
+        <div><dt>Department</dt><dd>{{ value(person.department) }}</dd></div>
+        <div><dt>Designation</dt><dd>{{ value(person.designation) }}</dd></div>
+        <div><dt>Role</dt><dd>{{ value(person.jobRole) }}</dd></div>
         <div><dt>Level</dt><dd>{{ value(person.level) }}</dd></div>
         <div><dt>Grade</dt><dd>{{ value(person.grade) }}</dd></div>
-        <div><dt>Designation</dt><dd>{{ value(person.designation) }}</dd></div>
-        <div><dt>Department</dt><dd>{{ value(person.department) }}</dd></div>
-        <div><dt>Skip line manager</dt><dd>{{ value(person.skipLineManager) }}</dd></div>
-        <div><dt>Reporting manager</dt><dd>{{ value(person.managerName) }}</dd></div>
+        <div><dt>Line Manager</dt><dd>{{ value(person.managerName) }}</dd></div>
+        <div><dt>Skip Level Manager</dt><dd>{{ value(person.skipLineManager) }}</dd></div>
         <div><dt>Second reporting manager</dt><dd>{{ value(person.managerName2) }}</dd></div>
         <div><dt>HR contact</dt><dd>{{ value(person.hrContact) }}</dd></div>
-        <div><dt>Joining date</dt><dd>{{ person.joiningDate ? (person.joiningDate | date: 'd MMM y') : '—' }}</dd></div>
         <div><dt>Employment status</dt><dd>{{ value(person.status) }}</dd></div>
-        <div><dt>Employment type</dt><dd>{{ value(person.employmentType) }}</dd></div>
+        <div><dt>Employment Type</dt><dd>{{ value(person.employmentType) }}</dd></div>
         @if (person.status === 'Probation') {
           <div><dt>Probation (months)</dt><dd>{{ value(person.probationMonths) }}</dd></div>
         }
-        <div><dt>Work location</dt><dd>{{ value(person.location) }}</dd></div>
+        <div><dt>Next Annual Appraisal</dt><dd>{{ person.nextAnnualAppraisal ? (person.nextAnnualAppraisal | date: 'd MMM y') : '—' }}</dd></div>
+        <div><dt>Next Feedback Appraisal</dt><dd>{{ person.nextFeedbackAppraisal ? (person.nextFeedbackAppraisal | date: 'd MMM y') : '—' }}</dd></div>
+        <div><dt>Total Exp (Years)</dt><dd>{{ value(person.totalExpYears) }}</dd></div>
+        <div><dt>Relevant Exp (Years)</dt><dd>{{ value(person.relevantExpYears) }}</dd></div>
+        <div><dt>Base Location</dt><dd>{{ value(person.location) }}</dd></div>
         <div><dt>Work mode</dt><dd>{{ value(person.workMode) }}</dd></div>
         <div><dt>Shift</dt><dd>{{ value(person.shift) }}</dd></div>
+        <div><dt>Public URL Access</dt><dd>{{ value(person.publicUrlAccess) }}</dd></div>
+        <div><dt>PF A/c No.</dt><dd>{{ value(person.pfAccount) }}</dd></div>
+        <div><dt>PAN Number</dt><dd>{{ value(person.panNumber) }}</dd></div>
+        <div><dt>UAN Number</dt><dd>{{ value(person.uanNumber) }}</dd></div>
       </dl>
+    </article>
+  }
+  @case ('Education') {
+    <article class="card">
+      <header>
+        <h2>Education</h2>
+      </header>
+      @if (profile().education; as education) {
+        <dl>
+          <div><dt>12th board Name</dt><dd>{{ value(education.twelfthBoard) }}</dd></div>
+          <div><dt>12th board percentage</dt><dd>{{ value(education.twelfthPercentage) }}</dd></div>
+          <div><dt>Graduation Degree</dt><dd>{{ value(education.graduationDegree) }}</dd></div>
+          <div><dt>University/College Name</dt><dd>{{ value(education.graduationCollege) }}</dd></div>
+          <div><dt>Percentile/CGP</dt><dd>{{ value(education.graduationScore) }}</dd></div>
+          <div><dt>Postgraduation Degree</dt><dd>{{ value(education.pgDegree) }}</dd></div>
+          <div><dt>University/College Name</dt><dd>{{ value(education.pgCollege) }}</dd></div>
+          <div><dt>Percentile/CGP</dt><dd>{{ value(education.pgScore) }}</dd></div>
+        </dl>
+      } @else {
+        <p class="empty">No education details recorded.</p>
+      }
     </article>
   }
   @case ('Previous employment information') {
@@ -69,7 +115,7 @@
       </header>
       @if (profile().previousEmployment; as previous) {
         <dl>
-          <div><dt>Company name</dt><dd>{{ value(previous.companyName) }}</dd></div>
+          <div><dt>Company Name</dt><dd>{{ value(previous.companyName) }}</dd></div>
           <div><dt>Employee code</dt><dd>{{ value(previous.employeeCode) }}</dd></div>
           <div><dt>Designation</dt><dd>{{ value(previous.designation) }}</dd></div>
           <div><dt>Joining date</dt><dd>{{ previous.joiningDate | date: 'd MMM y' }}</dd></div>
@@ -92,12 +138,12 @@
       </header>
       @if (profile().bankDetails; as bank) {
         <dl>
-          <div><dt>Account holder name</dt><dd>{{ value(bank.accountHolder) }}</dd></div>
-          <div><dt>Bank name</dt><dd>{{ value(bank.bankName) }}</dd></div>
-          <div><dt>Bank account number</dt><dd>{{ value(bank.accountNumber) }}</dd></div>
-          <div><dt>IFSC code</dt><dd>{{ value(bank.ifscCode) }}</dd></div>
-          <div><dt>Branch name</dt><dd>{{ value(bank.branchName) }}</dd></div>
-          <div><dt>Account type</dt><dd>{{ value(bank.accountType) }}</dd></div>
+          <div><dt>Account Holder Name</dt><dd>{{ value(bank.accountHolder) }}</dd></div>
+          <div><dt>Bank Name</dt><dd>{{ value(bank.bankName) }}</dd></div>
+          <div><dt>Bank Account Number</dt><dd>{{ value(bank.accountNumber) }}</dd></div>
+          <div><dt>IFSC Code</dt><dd>{{ value(bank.ifscCode) }}</dd></div>
+          <div><dt>Branch Name</dt><dd>{{ value(bank.branchName) }}</dd></div>
+          <div><dt>Account Type (Savings / Current)</dt><dd>{{ value(bank.accountType) }}</dd></div>
         </dl>
       } @else {
         <p class="empty">No bank details recorded.</p>
@@ -114,6 +160,7 @@
           <div><dt>Description</dt><dd>{{ value(item.description) }}</dd></div>
           <div><dt>Departments</dt><dd>{{ departmentNames(item.departments) }}</dd></div>
           <div><dt>Project manager</dt><dd>{{ item.projectManager?.fullName || '—' }}</dd></div>
+          <div><dt>Role in Project</dt><dd>{{ value(item.projectRole) }}</dd></div>
           <div><dt>Start</dt><dd>{{ item.startDate | date: 'd MMM y' }}</dd></div>
           <div><dt>End</dt><dd>{{ item.endDate ? (item.endDate | date: 'd MMM y') : '—' }}</dd></div>
         </dl>

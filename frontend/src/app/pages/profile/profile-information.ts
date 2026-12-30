@@ -15,6 +15,7 @@ export class ProfileInformation {
   readonly sections = [
     'Personal information',
     'Employment information',
+    'Education',
     'Previous employment information',
     'Bank details',
     'Projects',
